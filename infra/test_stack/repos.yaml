@@ -23,7 +23,7 @@ defaults:
     neo4j_username: neo4j
     neo4j_password: logosdev
     etcd_version: "v3.5.15"
-    minio_version: "RELEASE.2024-11-07T00-52-20Z"
+    minio_version: "RELEASE.2024-12-18T13-15-44Z"
     minio_root_user: minioadmin
     minio_root_password: minioadmin
     milvus_version: "v2.4.15"
