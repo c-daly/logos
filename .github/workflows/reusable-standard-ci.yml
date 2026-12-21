@@ -316,7 +316,7 @@ jobs:
         run: ${{ inputs.integration_command }}
 
   check-foundry-alignment:
-    if: inputs.check_foundry_alignment
+    if: inputs.check_foundry_alignment || inputs.require_foundry_digest
     name: Foundry version alignment
     runs-on: ubuntu-latest
     steps:

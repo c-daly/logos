@@ -15,10 +15,11 @@ IMAGE = "ghcr.io/c-daly/logos-foundry"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 SHA = r"[a-f0-9]{40}"
 DIGEST = r"sha256:[a-f0-9]{64}"
-IMAGE_PATTERN = re.compile(rf"{IMAGE}:({VERSION})(?:@({DIGEST}))?")
+IMAGE_PATTERN = re.compile(rf"{re.escape(IMAGE)}:({VERSION})(?:@({DIGEST}))?")
 GIT_TABLE = re.compile(r"(?m)^\s*logos-foundry\s*=\s*\{[^}]+\}")
 PROJECT_DEPENDENCY = re.compile(
-    rf"(logos-foundry\s*@\s*git\+{re.escape(GIT_URL)}@)v{VERSION}(?=[\s;\"']|$)"
+    rf"((?i:logos-foundry)(?:[ \t]*\[[A-Za-z0-9_., \t-]*\])?"
+    rf"[ \t]*@[ \t]*git\+{re.escape(GIT_URL)}@)v{VERSION}(?=[\s;\"']|$)"
 )
 
 
@@ -75,12 +76,14 @@ def render_manifest(manifest: str, tag: str) -> str:
 
 def docker_pin(dockerfile: str) -> re.Match[str]:
     """Find the effective Foundry base default, including configurable FROM."""
-    direct = re.compile(rf"(?mi)^\s*FROM\s+({IMAGE}:\S+)")
-    default = re.compile(rf"(?m)^\s*ARG\s+([A-Za-z_][A-Za-z0-9_]*)=({IMAGE}:\S+)")
+    from_prefix = r"(?mi)^[ \t]*FROM[ \t]+(?:--platform=\S+[ \t]+)?"
+    image = re.escape(IMAGE)
+    direct = re.compile(rf"{from_prefix}({image}:\S+)")
+    default = re.compile(rf"(?m)^[ \t]*ARG[ \t]+([A-Za-z_][A-Za-z0-9_]*)=({image}:\S+)")
     matches = [(match, 1) for match in direct.finditer(dockerfile)]
     for match in default.finditer(dockerfile):
         name = re.escape(match.group(1))
-        if re.search(rf"(?mi)^\s*FROM\s+\$(?:\{{{name}\}}|{name})(?:\s|$)", dockerfile):
+        if re.search(rf"{from_prefix}\$(?:\{{{name}\}}|{name})(?:\s|$)", dockerfile):
             matches.append((match, 2))
     if len(matches) != 1:
         raise AlignmentError("expected exactly one effective Foundry base image")

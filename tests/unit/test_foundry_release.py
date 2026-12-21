@@ -45,6 +45,16 @@ def test_render_both_dependency_forms_without_changing_other_packages() -> None:
     assert f"logos-sophia-sdk @ git+{release.GIT_URL}@{OLD}#subdirectory=" in rendered
 
 
+@pytest.mark.parametrize("extras", ["[test]", "[test, otel]", " [test,otel]"])
+def test_render_project_dependency_preserves_extras_and_marker(extras: str) -> None:
+    dependency = f"logos-foundry{extras} @ git+{release.GIT_URL}@{OLD} ; python_version >= '3.12'"
+    manifest = f'[project]\ndependencies = ["{dependency}"]\n'
+    assert release.declared_tags(manifest) == [OLD]
+    rendered = release.render_manifest(manifest, TAG)
+    assert rendered == manifest.replace(f"@{OLD}", f"@{TAG}")
+    assert release.declared_tags(rendered) == [TAG]
+
+
 def test_docker_pin_renders_digest_and_tag_together() -> None:
     result = release.render_dockerfile(DOCKERFILE, TAG, DIGEST)
     assert f"{release.IMAGE}:0.7.5@{DIGEST}" in result
@@ -56,6 +66,32 @@ def test_docker_pin_renders_digest_and_tag_together() -> None:
         release.render_dockerfile(DOCKERFILE, TAG, None)
     with pytest.raises(release.AlignmentError):
         release.docker_pin(DOCKERFILE.replace(OLD_DIGEST, "sha256:foo"))
+
+
+@pytest.mark.parametrize("platform", ["linux/amd64", "$TARGETPLATFORM"])
+@pytest.mark.parametrize("use_arg", [True, False])
+def test_platform_qualified_docker_base_is_verified_and_rendered(
+    platform: str, use_arg: bool
+) -> None:
+    prefix = f"FROM --platform={platform} "
+    if use_arg:
+        dockerfile = f"ARG FOUNDRY_BASE={release.IMAGE}:0.7.4@{OLD_DIGEST}\n{prefix}${{FOUNDRY_BASE}} AS runtime\n"
+    else:
+        dockerfile = f"{prefix}{release.IMAGE}:0.7.4@{OLD_DIGEST} AS runtime\n"
+    pin = release.docker_pin(dockerfile)
+    assert pin.groups() == ("0.7.4", OLD_DIGEST)
+    updated = release.render_dockerfile(dockerfile, TAG, DIGEST)
+    assert updated == dockerfile.replace(f"0.7.4@{OLD_DIGEST}", f"0.7.5@{DIGEST}")
+    assert release.docker_pin(updated).groups() == ("0.7.5", DIGEST)
+
+
+def test_strict_foundry_alignment_input_enables_job() -> None:
+    workflow = yaml.safe_load(
+        Path(".github/workflows/reusable-standard-ci.yml").read_text()
+    )
+    assert workflow["jobs"]["check-foundry-alignment"]["if"] == (
+        "inputs.check_foundry_alignment || inputs.require_foundry_digest"
+    )
 
 
 def write_candidate(repo: Path) -> None:
