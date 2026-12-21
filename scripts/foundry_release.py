@@ -124,6 +124,7 @@ def locked_revision(lockfile: str, tag: str, *, require_version: bool = True) ->
         or source.get("type") != "git"
         or source.get("url") != GIT_URL
         or source.get("reference") != tag
+        or not isinstance(revision, str)
         or not re.fullmatch(SHA, revision)
     ):
         raise AlignmentError(
@@ -134,10 +135,13 @@ def locked_revision(lockfile: str, tag: str, *, require_version: bool = True) ->
 
 def release_revision(tag: str) -> str:
     ref = f"refs/tags/{tag}"
-    refs = dict(
-        reversed(line.split("\t"))
-        for line in run("git", "ls-remote", GIT_URL, ref, ref + "^{}").splitlines()
-    )
+    refs = {
+        ref_name: sha
+        for sha, ref_name in (
+            line.split("\t")
+            for line in run("git", "ls-remote", GIT_URL, ref, ref + "^{}").splitlines()
+        )
+    }
     revision = refs.get(ref + "^{}", refs.get(ref, ""))
     if not re.fullmatch(SHA, revision):
         raise AlignmentError(f"Foundry release tag {tag} is unavailable")
@@ -246,8 +250,8 @@ def prepare(repo: Path, tag: str, digest: str | None, ci_tag: str | None) -> Non
         ):
             raise AlignmentError("resolved Foundry revision differs from Git release")
     except BaseException:
-        for path, content in originals.items():
-            path.write_bytes(content)
+        for path, original_bytes in originals.items():
+            path.write_bytes(original_bytes)
         raise
 
 
