@@ -13,7 +13,7 @@ from logos_events.event_bus import EventBus
 
 REDIS_AVAILABLE = False
 try:
-    r = redis.from_url("redis://localhost:6379/0")
+    r = redis.from_url(RedisConfig().url)
     r.ping()
     REDIS_AVAILABLE = True
     r.close()
