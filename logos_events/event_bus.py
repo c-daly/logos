@@ -13,6 +13,7 @@ import json
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
+from threading import Condition, Event, Thread, current_thread
 from typing import Any
 
 import redis
@@ -28,7 +29,10 @@ class EventBus:
     def __init__(self, redis_config: RedisConfig) -> None:
         self._redis = redis.from_url(redis_config.url)
         self._pubsub = self._redis.pubsub()
-        self._running = False
+        self._listener_condition = Condition()
+        self._stop_requested = Event()
+        self._listener: Thread | None = None
+        self._closed = False
 
     def publish(self, channel: str, event: dict) -> None:
         """Publish an event to a channel.
@@ -57,25 +61,67 @@ class EventBus:
             except (json.JSONDecodeError, KeyError) as e:
                 logger.warning("Failed to parse event on %s: %s", channel, e)
 
-        self._pubsub.subscribe(**{channel: _handler})
+        with self._listener_condition:
+            if self._closed:
+                raise RuntimeError("EventBus is closed")
+            if self._stop_requested.is_set() and self._listener is not None:
+                raise RuntimeError("EventBus listener is stopping")
+            self._pubsub.subscribe(**{channel: _handler})
+            self._stop_requested.clear()
 
     def listen(self) -> None:
         """Blocking listen loop. Run in a background thread.
 
         Call stop() from another thread to terminate.
         """
-        self._running = True
-        while self._running:
-            self._pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+        with self._listener_condition:
+            if self._closed or self._stop_requested.is_set():
+                return
+            if self._listener is not None:
+                raise RuntimeError("EventBus already has a listener")
+            self._listener = current_thread()
+
+        try:
+            while not self._stop_requested.is_set():
+                self._pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+        finally:
+            with self._listener_condition:
+                try:
+                    # Perform unsubscribe or close only after get_message returns.
+                    if self._closed:
+                        self._close_connections()
+                    elif self._stop_requested.is_set():
+                        self._pubsub.unsubscribe()
+                finally:
+                    self._listener = None
+                    self._listener_condition.notify_all()
 
     def stop(self) -> None:
         """Signal the listen loop to stop."""
-        self._running = False
-        self._pubsub.unsubscribe()
+        with self._listener_condition:
+            if self._closed:
+                return
+            self._stop_requested.set()
+            if self._listener is None:
+                self._pubsub.unsubscribe()
 
     def close(self) -> None:
-        """Close connections. Idempotent."""
-        self._running = False
+        """Stop listening and close connections once the active read returns.
+
+        A callback may close its own bus. In that case the listener performs
+        cleanup as it exits, avoiding a wait on itself.
+        """
+        with self._listener_condition:
+            if not self._closed:
+                self._closed = True
+                self._stop_requested.set()
+                if self._listener is None:
+                    self._close_connections()
+                    return
+            if self._listener is not current_thread():
+                self._listener_condition.wait_for(lambda: self._listener is None)
+
+    def _close_connections(self) -> None:
         try:
             self._pubsub.unsubscribe()
         except Exception:
