@@ -8,10 +8,10 @@ services:
     container_name: "{service_prefix}-neo4j"
     image: "neo4j:{neo4j_version}"
     ports:
-      - "{neo4j_http_port}:7474"
-      - "{neo4j_bolt_port}:7687"
+      - "{neo4j_http_port}:{neo4j_http_container_port}"
+      - "{neo4j_bolt_port}:{neo4j_bolt_container_port}"
     environment:
-      - 'NEO4J_AUTH={neo4j_username}/${{NEO4J_PASSWORD:-logosdev}}'
+      - 'NEO4J_AUTH={neo4j_username}/${{NEO4J_PASSWORD:-{neo4j_password}}}'
       - 'NEO4J_PLUGINS=["apoc","n10s"]'
       - 'NEO4JLABS_PLUGINS=["apoc","n10s"]'
       - 'NEO4J_dbms_security_procedures_unrestricted=apoc.*,n10s.*'
@@ -21,9 +21,10 @@ services:
       - "{volume_prefix}_neo4j_data:/data"
       - "{volume_prefix}_neo4j_logs:/logs"
     healthcheck:
-      test: ["CMD", "cypher-shell", "-u", "{neo4j_username}", "-p", "${{NEO4J_PASSWORD:-logosdev}}", "RETURN 1"]
+      test: ["CMD", "cypher-shell", "-u", "{neo4j_username}", "-p", "${{NEO4J_PASSWORD:-{neo4j_password}}}", "RETURN 1"]
       interval: 10s
-      timeout: 5s
+      start_period: 60s
+      timeout: 10s
       retries: 5
     networks:
       - default
@@ -86,10 +87,10 @@ services:
     volumes:
       - "{volume_prefix}_milvus:/var/lib/milvus"
     ports:
-      - "{milvus_grpc_port}:19530"
-      - "{milvus_metrics_port}:9091"
+      - "{milvus_grpc_port}:{milvus_grpc_container_port}"
+      - "{milvus_metrics_port}:{milvus_metrics_container_port}"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      test: ["CMD", "curl", "-f", "http://localhost:{milvus_metrics_container_port}/healthz"]
       interval: 30s
       timeout: 20s
       retries: 3
@@ -100,7 +101,7 @@ services:
     container_name: "{service_prefix}-redis"
     image: redis:7-alpine
     ports:
-      - "{redis_port}:6379"
+      - "{redis_port}:{redis_container_port}"
     volumes:
       - "{volume_prefix}_redis_data:/data"
     healthcheck:
