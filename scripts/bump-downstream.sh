@@ -13,6 +13,12 @@ set -euo pipefail
 
 VERSION="${1:-}"
 CI_TAG=""
+SELECTED_REPO=""
+PREPARE_ONLY=false
+CHECKOUT=""
+IMAGE_DIGEST=""
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+WORKSPACE="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # Parse arguments
 shift || true
@@ -26,6 +32,23 @@ while [[ $# -gt 0 ]]; do
             fi
             shift 2
             ;;
+        --repo)
+            SELECTED_REPO="${2:-}"
+            case "$SELECTED_REPO" in hermes|sophia|apollo|talos) ;; *) echo "Invalid downstream repo: $SELECTED_REPO" >&2; exit 1 ;; esac
+            shift 2
+            ;;
+        --prepare-only)
+            PREPARE_ONLY=true
+            shift
+            ;;
+        --checkout)
+            CHECKOUT="${2:?--checkout requires a directory}"
+            shift 2
+            ;;
+        --image-digest)
+            IMAGE_DIGEST="${2:?--image-digest requires a digest}"
+            shift 2
+            ;;
         *)
             echo "Unknown option: $1"
             exit 1
@@ -34,7 +57,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$VERSION" ]]; then
-    echo "Usage: $0 <version-tag> [--ci-tag <ci-tag>]"
+    echo "Usage: $0 <version-tag> [--ci-tag <ci-tag>] [--repo <repo>] [--image-digest sha256:...]"
+    echo "       $0 <version-tag> --repo <repo> --prepare-only --image-digest sha256:... [--checkout <dir>]"
     echo "  e.g. $0 v0.4.3"
     echo "  e.g. $0 v0.4.3 --ci-tag ci/v2"
     exit 1
@@ -50,6 +74,40 @@ if ! [[ "$BARE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 # Verify the tag exists on the remote
+VERSION="v${BARE_VERSION}"
+if [[ -n "$IMAGE_DIGEST" ]] && ! [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+    echo "Error: malformed image digest" >&2
+    exit 1
+fi
+
+PREPARE_ARGS=(--tag "$VERSION")
+if [[ -n "$CI_TAG" ]]; then PREPARE_ARGS+=(--ci-tag "$CI_TAG"); fi
+if [[ -n "$IMAGE_DIGEST" ]]; then PREPARE_ARGS+=(--image-digest "$IMAGE_DIGEST"); fi
+
+if [[ "$PREPARE_ONLY" == "true" ]]; then
+    if [[ -z "$SELECTED_REPO" || -z "$IMAGE_DIGEST" ]]; then
+        echo "Error: --prepare-only requires --repo and --image-digest" >&2
+        exit 1
+    fi
+    TARGET="${CHECKOUT:-$WORKSPACE/$SELECTED_REPO}"
+    TARGET="$(cd "$TARGET" && pwd -P)"
+    if [[ "$(git -C "$TARGET" rev-parse --show-toplevel)" != "$TARGET" ]]; then
+        echo "Error: --checkout must identify the root of the selected repository" >&2
+        exit 1
+    fi
+    if ! git -C "$TARGET" remote get-url origin | grep -Eq "(^|[:/])c-daly/${SELECTED_REPO}(\.git)?$"; then
+        echo "Error: checkout origin does not match $SELECTED_REPO" >&2
+        exit 1
+    fi
+    python3 "$SCRIPT_DIR/foundry_release.py" prepare --repo-dir "$TARGET" "${PREPARE_ARGS[@]}"
+    echo "Prepared $TARGET without changing branches, committing or pushing."
+    exit 0
+fi
+if [[ -n "$CHECKOUT" ]]; then
+    echo "Error: --checkout is only valid with --prepare-only" >&2
+    exit 1
+fi
+
 if ! git ls-remote --tags https://github.com/c-daly/logos.git "refs/tags/$VERSION" | grep -q "$VERSION"; then
     echo "Error: tag $VERSION does not exist on c-daly/logos"
     echo "Create it first: git tag $VERSION && git push origin $VERSION"
@@ -62,10 +120,10 @@ if ! command -v gh &>/dev/null; then
     exit 1
 fi
 
-WORKSPACE="$(cd "$(dirname "$0")/../.." && pwd)"
 LOGOS_DIR="$WORKSPACE/logos"
 BRANCH="chore/bump-foundry-${BARE_VERSION}"
 REPOS=(hermes sophia apollo talos)
+if [[ -n "$SELECTED_REPO" ]]; then REPOS=("$SELECTED_REPO"); fi
 
 # Generate changelog from previous tag to this one
 CHANGELOG=""
@@ -143,57 +201,14 @@ for REPO in "${REPOS[@]}"; do
     fi
     git checkout -b "$BRANCH"
 
-    # Update pyproject.toml — logos-foundry tag reference
-    # Uses Python to handle both single-line and multi-line TOML declarations,
-    # scoped to the logos-foundry dependency block only
-    CHANGED=false
-    if grep -q 'c-daly/logos.git' pyproject.toml; then
-        python3 -c "
-import re, sys
-text = open('pyproject.toml').read()
-new_text = re.sub(
-    r'(c-daly/logos\.git[^}]*?tag\s*=\s*\"v)[0-9]+\.[0-9]+\.[0-9]+',
-    r'\g<1>${BARE_VERSION}',
-    text,
-    flags=re.DOTALL
-)
-if new_text == text:
-    print('WARNING: no tag replacement made in pyproject.toml', file=sys.stderr)
-    sys.exit(1)
-open('pyproject.toml', 'w').write(new_text)
-"
-        CHANGED=true
-    fi
-
-    # Update Dockerfile — FROM tag
-    if [[ -f Dockerfile ]] && grep -q 'logos-foundry:' Dockerfile; then
-        sed -i.bak -E "s|logos-foundry:[0-9]+\.[0-9]+\.[0-9]+|logos-foundry:${BARE_VERSION}|g" Dockerfile
-        rm -f Dockerfile.bak
-        CHANGED=true
-    fi
-
-    # Update workflow refs if --ci-tag provided
-    if [[ -n "$CI_TAG" ]]; then
-        for WF in .github/workflows/*.yml; do
-            [[ -f "$WF" ]] || continue
-            if grep -q 'c-daly/logos/.github/workflows/' "$WF"; then
-                sed -i.bak -E "s|(c-daly/logos/\.github/workflows/[^@]+@)[^ ]+|\1${CI_TAG}|g" "$WF"
-                rm -f "${WF}.bak"
-                CHANGED=true
-            fi
-        done
-    fi
-
-    if [[ "$CHANGED" != "true" ]]; then
-        echo "[$REPO] SKIP — no logos-foundry references found"
+    # Render both dependency declarations and the base reference, then lock.
+    python3 "$SCRIPT_DIR/foundry_release.py" prepare --repo-dir "$REPO_DIR" "${PREPARE_ARGS[@]}"
+    if git diff --quiet; then
+        echo "[$REPO] SKIP — no dependency changes needed"
         git checkout main
         git branch -D "$BRANCH"
         continue
     fi
-
-    # Regenerate lockfile
-    echo "[$REPO] Running poetry lock..."
-    poetry lock --no-update || poetry lock
 
     # Commit and push
     git add pyproject.toml poetry.lock

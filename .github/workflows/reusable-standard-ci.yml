@@ -129,6 +129,10 @@ on:
         description: 'Verify Dockerfile FROM tag matches pyproject.toml logos-foundry git tag'
         type: boolean
         default: false
+      require_foundry_digest:
+        description: 'Verify the locked Foundry release source, base image digest, and installed package'
+        type: boolean
+        default: false
       dockerfile_path:
         description: 'Path to Dockerfile to check for foundry version alignment'
         type: string
@@ -320,6 +324,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check Dockerfile and pyproject.toml foundry versions match
+        if: ${{ !inputs.require_foundry_digest }}
         env:
           DOCKERFILE: ${{ inputs.dockerfile_path }}
         run: |
@@ -361,3 +366,51 @@ jobs:
           fi
 
           echo "Versions match."
+
+      - name: Set up Python for strict release verification
+        if: inputs.require_foundry_digest
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Locate the locked Foundry source
+        if: inputs.require_foundry_digest
+        id: foundry_source
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          packages = tomllib.loads(Path("poetry.lock").read_text())["package"]
+          pins = [p for p in packages if p["name"] == "logos-foundry"]
+          assert len(pins) == 1, "Expected exactly one locked Foundry package"
+          source = pins[0]["source"]
+          revision = source["resolved_reference"]
+          assert source["type"] == "git" and source["url"] == "https://github.com/c-daly/logos.git"
+          assert re.fullmatch(r"[a-f0-9]{40}", revision), "Invalid Foundry Git revision"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"revision={revision}", file=output)
+          PY
+
+      - name: Check out the locked Foundry release verification tool
+        if: inputs.require_foundry_digest
+        uses: actions/checkout@v4
+        with:
+          repository: c-daly/logos
+          ref: ${{ steps.foundry_source.outputs.revision }}
+          path: .foundry-release-check
+
+      - name: Set up Docker Buildx for manifest verification
+        if: inputs.require_foundry_digest
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verify Foundry Git tag, lock and image identity
+        if: inputs.require_foundry_digest
+        working-directory: ${{ inputs.working_directory }}
+        env:
+          DOCKERFILE: ${{ inputs.dockerfile_path }}
+        run: |
+          python "$GITHUB_WORKSPACE/.foundry-release-check/scripts/foundry_release.py" check --repo-dir . --dockerfile "$DOCKERFILE"

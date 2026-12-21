@@ -47,6 +47,14 @@ on:
         description: 'Override tag (empty = auto from version/ref)'
         type: string
         default: ''
+      stable_release_tags:
+        description: 'Assign numbered aliases only on a matching deliberate release'
+        type: boolean
+        default: false
+      release_variant:
+        description: 'Optional variant suffix for numbered and latest aliases (e.g. ml)'
+        type: string
+        default: ''
       build_args:
         description: 'Optional Docker build arguments (newline-delimited KEY=VALUE)'
         type: string
@@ -90,32 +98,63 @@ jobs:
 
       - name: Determine tags
         id: tags
+        env:
+          REGISTRY: ${{ inputs.registry }}
+          OWNER: ${{ inputs.registry_owner }}
+          IMAGE: ${{ inputs.image_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG_OVERRIDE: ${{ inputs.tag_override }}
+          STABLE_RELEASE_TAGS: ${{ inputs.stable_release_tags }}
+          RELEASE_VARIANT: ${{ inputs.release_variant }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REVISION: ${{ github.sha }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          REGISTRY="${{ inputs.registry }}"
-          OWNER="${{ inputs.registry_owner }}"
-          IMAGE="${{ inputs.image_name }}"
-          VERSION="${{ steps.version.outputs.version }}"
-          TAG_OVERRIDE="${{ inputs.tag_override }}"
-          
           BASE_IMAGE="${REGISTRY}/${OWNER}/${IMAGE}"
-          
-          if [ -n "$TAG_OVERRIDE" ]; then
+          NUMBERED_TAGS=""
+
+          if [[ "$STABLE_RELEASE_TAGS" == true || -n "$RELEASE_VARIANT" ]]; then
+            if [[ -n "$TAG_OVERRIDE" ]]; then
+              echo "::error::tag_override cannot be combined with deliberate release tagging"
+              exit 1
+            fi
+            if [[ -n "$RELEASE_VARIANT" && ! "$RELEASE_VARIANT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::Invalid release_variant"
+              exit 1
+            fi
+            SUFFIX="${RELEASE_VARIANT:+-${RELEASE_VARIANT}}"
+            LATEST="${RELEASE_VARIANT:+${RELEASE_VARIANT}-}latest"
+            SHORT_SHA="${REVISION:0:7}"
+            if [[ "$EVENT" == release ]]; then
+              if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$RELEASE_TAG" != "v${VERSION}" ]]; then
+                echo "::error::Release tag must match the project version"
+                exit 1
+              fi
+              NUMBERED_TAGS="${BASE_IMAGE}:${VERSION}${SUFFIX},${BASE_IMAGE}:v${VERSION}${SUFFIX}"
+              TAGS="${NUMBERED_TAGS},${BASE_IMAGE}:${LATEST}"
+            elif [[ "$REF" == refs/heads/main ]]; then
+              TAGS="${BASE_IMAGE}:${SHORT_SHA}${SUFFIX},${BASE_IMAGE}:${LATEST}"
+            else
+              TAGS="${BASE_IMAGE}:${SHORT_SHA}${SUFFIX}"
+            fi
+          elif [ -n "$TAG_OVERRIDE" ]; then
             # Manual override
             TAGS="${BASE_IMAGE}:${TAG_OVERRIDE}"
-          elif [ "${{ github.event_name }}" = "release" ]; then
+          elif [ "$EVENT" = "release" ]; then
             # Release: use release tag + latest
-            RELEASE_TAG="${{ github.event.release.tag_name }}"
             TAGS="${BASE_IMAGE}:${RELEASE_TAG},${BASE_IMAGE}:latest"
-          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          elif [ "$REF" = "refs/heads/main" ]; then
             # Push to main: use version + latest
             TAGS="${BASE_IMAGE}:${VERSION},${BASE_IMAGE}:latest"
           else
             # Other branches: use SHA
-            SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+            SHORT_SHA="${REVISION:0:7}"
             TAGS="${BASE_IMAGE}:${SHORT_SHA}"
           fi
           
           echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "numbered_tags=$NUMBERED_TAGS" >> $GITHUB_OUTPUT
           echo "Generated tags: $TAGS"
 
       - name: Set up Docker Buildx
@@ -128,7 +167,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify deliberate release aliases are unused
+        if: inputs.push && steps.tags.outputs.numbered_tags != ''
+        env:
+          NUMBERED_TAGS: ${{ steps.tags.outputs.numbered_tags }}
+        run: |
+          IFS=',' read -ra TAGS <<< "$NUMBERED_TAGS"
+          for tag in "${TAGS[@]}"; do
+            if result=$(docker buildx imagetools inspect "$tag" 2>&1); then
+              echo "::error::Release alias already exists: $tag"
+              exit 1
+            elif ! grep -Eiq 'manifest unknown|name unknown|not found' <<< "$result"; then
+              echo "::error::Cannot verify release alias availability: $tag"
+              exit 1
+            fi
+          done
+
       - name: Build and push container image
+        id: build
         uses: docker/build-push-action@v5
         with:
           context: ${{ inputs.context }}
@@ -146,4 +202,4 @@ jobs:
 
       - name: Image digest
         if: ${{ inputs.push }}
-        run: echo "Published ${{ steps.tags.outputs.tags }}"
+        run: echo "Published ${{ steps.tags.outputs.tags }} at ${{ steps.build.outputs.digest }}"
