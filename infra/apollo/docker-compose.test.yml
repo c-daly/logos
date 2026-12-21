@@ -37,7 +37,8 @@ services:
       - ${NEO4J_PASSWORD:-logosdev}
       - RETURN 1
       interval: 10s
-      timeout: 5s
+      start_period: 60s
+      timeout: 10s
       retries: 5
     networks:
     - default
