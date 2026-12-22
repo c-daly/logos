@@ -10,6 +10,7 @@
 #   ./scripts/test_e2e.sh -v                 # Verbose output
 #   ./scripts/test_e2e.sh -k "test_phase1"   # Run specific tests
 #   ./scripts/test_e2e.sh --run-slow         # Include slow tests
+#   ./scripts/test_e2e.sh run tests/e2e/     # Use already-running services
 #
 # This script:
 #   1. Starts test infrastructure (Neo4j, Milvus)
@@ -18,7 +19,7 @@
 #   4. Leaves services running for inspection
 #
 # To stop services after:
-#   ./scripts/start_test_services.sh stop
+#   ./tests/e2e/run_e2e.sh down
 #
 
 set -euo pipefail
@@ -28,5 +29,12 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 cd "$REPO_ROOT"
 
-# Delegate to the existing run_e2e.sh which handles everything
-exec "$REPO_ROOT/tests/e2e/run_e2e.sh" "$@"
+# Preserve direct stack commands and forward pytest arguments to the test command.
+case "${1:-}" in
+    test|run|up|down|logs|seed|status|clean|help|--help|-h)
+        exec "$REPO_ROOT/tests/e2e/run_e2e.sh" "$@"
+        ;;
+    *)
+        exec "$REPO_ROOT/tests/e2e/run_e2e.sh" test "$@"
+        ;;
+esac
