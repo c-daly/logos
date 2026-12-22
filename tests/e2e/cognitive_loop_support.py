@@ -198,12 +198,19 @@ class ConnectedLoop:
             self.sequence = sequence
 
     def cached(self, conversation: str) -> tuple[list[dict], str | None]:
-        raw, generation = self.redis.mget(
+        values = self.redis.mget(
             f"sophia:context:{conversation}",
             f"sophia:context-generation:{conversation}",
         )
+        assert isinstance(values, list)
+        raw, generation = values
         assert (raw is None) == (generation is None), "partial context publication"
-        return (json.loads(raw), generation.decode()) if raw is not None else ([], None)
+        if raw is None:
+            return [], None
+        assert isinstance(raw, bytes) and isinstance(generation, bytes)
+        items = json.loads(raw)
+        assert isinstance(items, list) and all(isinstance(item, dict) for item in items)
+        return items, generation.decode()
 
     def submit(
         self,
@@ -585,4 +592,8 @@ class ConnectedLoop:
                         ]
                         == reference
                     )
-        return manifest["sequence"]
+        snapshot_sequence = manifest["sequence"]
+        assert isinstance(snapshot_sequence, int) and not isinstance(
+            snapshot_sequence, bool
+        )
+        return snapshot_sequence

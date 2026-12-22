@@ -54,13 +54,17 @@ def seed_turn(connected_loop: ConnectedLoop) -> Turn:
 
 
 def _resolved_mentions(turn: Turn) -> list[dict]:
-    return turn.annotations["user"].experience["content"]["graph_result"][
-        "resolved_mentions"
-    ]
+    mentions = _graph_result(turn)["resolved_mentions"]
+    assert isinstance(mentions, list) and all(
+        isinstance(mention, dict) for mention in mentions
+    )
+    return mentions
 
 
 def _graph_result(turn: Turn) -> dict:
-    return turn.annotations["user"].experience["content"]["graph_result"]
+    result = turn.annotations["user"].experience["content"]["graph_result"]
+    assert isinstance(result, dict)
+    return result
 
 
 @pytest.fixture(scope="class")
@@ -324,6 +328,7 @@ def _post_proposal(loop: ConnectedLoop, payload: dict) -> dict:
     )
     assert response.status_code == 201, (response.status_code, response.text)
     result = response.json()
+    assert isinstance(result, dict)
     assert (
         result["proposal_id"] == payload["proposal_id"]
         and result["status"] == "accepted"
