@@ -132,7 +132,7 @@ def normalize_context(
     return context
 
 
-def get_port_context(repo_name: str) -> dict[str, str]:
+def get_port_context(repo_name: str, host_port_env_prefix: str = "") -> dict[str, str]:
     """Get port values from logos_config for a repo.
 
     This is the single source of truth for port allocation.
@@ -154,7 +154,7 @@ def get_port_context(repo_name: str) -> dict[str, str]:
     def host(standard_port: int) -> str:
         return str(prefix * 1000 + standard_port % 1000)
 
-    return {
+    host_ports = {
         "neo4j_http_port": host(ports.neo4j_http),
         "neo4j_bolt_port": host(ports.neo4j_bolt),
         "milvus_grpc_port": host(ports.milvus_grpc),
@@ -163,6 +163,25 @@ def get_port_context(repo_name: str) -> dict[str, str]:
         "minio_api_port": host(900),
         "minio_console_port": host(901),
         "api_port": str(ports.api),
+    }
+    if host_port_env_prefix:
+        env_names = {"milvus_grpc_port": "MILVUS_PORT"}
+        host_ports = {
+            name: "${"
+            + host_port_env_prefix
+            + env_names.get(name, name.upper())
+            + ":-"
+            + value
+            + "}"
+            for name, value in host_ports.items()
+        }
+    return {
+        **host_ports,
+        "neo4j_http_container_port": str(ports.neo4j_http),
+        "neo4j_bolt_container_port": str(ports.neo4j_bolt),
+        "milvus_grpc_container_port": str(ports.milvus_grpc),
+        "milvus_metrics_container_port": str(ports.milvus_metrics),
+        "redis_container_port": str(ports.redis),
     }
 
 
@@ -190,7 +209,9 @@ def resolve_repo_configs(
         repo_context_overrides = repo_entry.get("context", {})
 
         # Get port values from logos_config (single source of truth)
-        port_context = get_port_context(name)
+        port_context = get_port_context(
+            name, repo_entry.get("host_port_env_prefix", "")
+        )
 
         context = normalize_context(
             default_context,
@@ -225,6 +246,7 @@ def resolve_repo_configs(
             ),
             "services": repo_entry.get("services", []),
             "overlays": repo_entry.get("overlays", []),
+            "project_scoped": repo_entry.get("project_scoped", False),
             "context": context,
             "env": {
                 **default_env,
@@ -252,6 +274,7 @@ def build_compose_doc(
     context: Mapping[str, Any],
     services: list[str],
     overlays: list[str],
+    project_scoped: bool = False,
 ) -> dict[str, Any]:
     formatted = deep_format(deepcopy(template), context)
     template_services = formatted.get("services", {})
@@ -272,6 +295,12 @@ def build_compose_doc(
             if section in overlay_doc:
                 compose_doc.setdefault(section, {})
                 deep_merge(compose_doc[section], overlay_doc[section])
+
+    # Compose derives names from its project when explicit names are omitted.
+    if project_scoped:
+        for service in compose_doc["services"].values():
+            service.pop("container_name", None)
+        compose_doc["networks"]["default"].pop("name", None)
 
     return compose_doc
 
@@ -324,6 +353,7 @@ def render_repo(
         context=context,
         services=repo_cfg["services"],
         overlays=repo_cfg["overlays"],
+        project_scoped=repo_cfg["project_scoped"],
     )
     compose_yaml = yaml.safe_dump(compose_doc, sort_keys=False)
     env_content = render_env(repo_cfg["env"], context)

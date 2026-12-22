@@ -21,19 +21,21 @@ defaults:
     network_name: logos-test-network
     neo4j_version: "5.11.0"
     neo4j_username: neo4j
-    neo4j_password: neo4jtest
+    neo4j_password: logosdev
     etcd_version: "v3.5.15"
-    minio_version: "RELEASE.2024-11-07T00-52-20Z"
+    minio_version: "RELEASE.2024-12-18T13-15-44Z"
     minio_root_user: minioadmin
     minio_root_password: minioadmin
     milvus_version: "v2.4.15"
   env:
-    NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"
+    NEO4J_URI: "bolt://neo4j:{neo4j_bolt_container_port}"
     NEO4J_USER: "{neo4j_username}"
     NEO4J_PASSWORD: "{neo4j_password}"
     MILVUS_HOST: milvus
-    MILVUS_PORT: "{milvus_grpc_port}"
-    MILVUS_HEALTHCHECK: "http://milvus:{milvus_metrics_port}/healthz"
+    MILVUS_PORT: "{milvus_grpc_container_port}"
+    MILVUS_HEALTHCHECK: "http://milvus:{milvus_metrics_container_port}/healthz"
+    REDIS_HOST: redis
+    REDIS_PORT: "{redis_container_port}"
     SOPHIA_IMAGE_TAG: ml-latest
     HERMES_IMAGE_TAG: ml-latest
 
@@ -50,10 +52,6 @@ repos:
       - milvus-minio
       - milvus
       - redis
-    env:
-      NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"
-      MILVUS_HOST: milvus
-      MILVUS_PORT: "{milvus_grpc_port}"
 
   # apollo: +20000 offset
   # Ports from logos_config.APOLLO_PORTS
@@ -67,8 +65,6 @@ repos:
       - milvus-minio
       - milvus
       - redis
-    env:
-      NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"
 
   # logos: +30000 offset
   # Ports from logos_config.LOGOS_PORTS
@@ -83,8 +79,6 @@ repos:
       - milvus-minio
       - milvus
       - redis
-    env:
-      NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"
 
   # sophia: +40000 offset
   # Ports from logos_config.SOPHIA_PORTS
@@ -92,14 +86,14 @@ repos:
     path: ../sophia
     service_prefix: sophia-test
     volume_prefix: sophia_test
+    project_scoped: true
+    host_port_env_prefix: SOPHIA_TEST_
     services:
       - neo4j
       - milvus-etcd
       - milvus-minio
       - milvus
       - redis
-    env:
-      NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"
 
   # talos: +50000 offset
   # Ports from logos_config.TALOS_PORTS
@@ -113,5 +107,3 @@ repos:
       - milvus-minio
       - milvus
       - redis
-    env:
-      NEO4J_URI: "bolt://neo4j:{neo4j_bolt_port}"

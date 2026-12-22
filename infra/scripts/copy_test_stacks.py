@@ -68,14 +68,26 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Do not write; verify each destination already matches the rendered source.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--destination",
+        type=Path,
+        help="Copy to this checkout instead of the usual sibling (requires one --repo).",
+    )
+    args = parser.parse_args()
+    if args.destination is not None and (
+        not args.repos or len(args.repos) != 1 or args.repos[0] in SOURCE_ONLY
+    ):
+        parser.error("--destination requires one downstream --repo")
+    return args
 
 
 def files_match(src: Path, dst: Path) -> bool:
     return dst.exists() and dst.read_bytes() == src.read_bytes()
 
 
-def copy_repo(name: str, repo_cfg: dict, *, check_only: bool) -> bool:
+def copy_repo(
+    name: str, repo_cfg: dict, *, check_only: bool, destination: Path | None = None
+) -> bool:
     """Copy/verify one repo's stack files.
 
     Returns True if the destination already matched the source (nothing to
@@ -84,7 +96,7 @@ def copy_repo(name: str, repo_cfg: dict, *, check_only: bool) -> bool:
     "copied"/"stale" regardless of mode.
     """
     src_dir = (TEST_STACK_DIR / repo_cfg["path"]).resolve()
-    dest_dir = WORKSPACE_ROOT / name / DEST_SUBDIR
+    dest_dir = (destination or WORKSPACE_ROOT / name) / DEST_SUBDIR
     artifacts = [
         repo_cfg["compose_filename"],
         repo_cfg["env_filename"],
@@ -122,19 +134,23 @@ def main() -> int:
                 f"[skip ] {name}: source-only (creates configs, does not consume them)"
             )
             continue
-        if not (WORKSPACE_ROOT / name).is_dir():
-            print(
-                f"[skip ] {name}: not checked out at {WORKSPACE_ROOT / name} — skipping"
-            )
+        destination = args.destination or WORKSPACE_ROOT / name
+        if not destination.is_dir():
+            if args.destination is not None:
+                print(f"[error] Checkout not found at {destination}", file=sys.stderr)
+                return 1
+            print(f"[skip ] {name}: not checked out at {destination} — skipping")
             continue
         try:
-            ok = copy_repo(name, repo_cfg, check_only=args.check)
+            ok = copy_repo(
+                name, repo_cfg, check_only=args.check, destination=destination
+            )
         except RenderError as exc:
             print(f"[error] {exc}", file=sys.stderr)
             return 1
         prefix = "CHECK" if args.check else "COPY "
         status = "in sync" if ok else ("stale" if args.check else "copied")
-        print(f"[{prefix}] {name}: {status} -> {WORKSPACE_ROOT / name / DEST_SUBDIR}")
+        print(f"[{prefix}] {name}: {status} -> {destination / DEST_SUBDIR}")
         all_ok = all_ok and ok
 
     if args.check and not all_ok:
