@@ -49,8 +49,12 @@ def connected_loop():
 
 @pytest.fixture(scope="class")
 def seed_turn(connected_loop: ConnectedLoop) -> Turn:
+    if connected_loop.provider.strip().lower() in {"echo", "mock"}:
+        pytest.skip(
+            "the optional graph profile requires a provider that can acknowledge without echoing context"
+        )
     conversation = f"graph-smoke-{uuid4()}"
-    return connected_loop.send(conversation, SEED_TEXT, max_tokens=100)
+    return connected_loop.send(conversation, SEED_TEXT, instruction=ACK, max_tokens=12)
 
 
 def _resolved_mentions(turn: Turn) -> list[dict]:
@@ -102,8 +106,11 @@ def _embeddings(alias: str, collection_names: list[str], ids: set[str]) -> dict:
 @pytest.fixture(scope="class")
 def graph_probe(connected_loop: ConnectedLoop, seed_turn: Turn) -> Turn:
     # Context is a completed prior generation, so the first retrieval probe
-    # populates it before the second probe tests provider input.
-    return connected_loop.send(seed_turn.conversation_id, QUERY_TEXT, provider="echo")
+    # populates it before the second probe tests provider input. A neutral
+    # acknowledgement avoids admitting the entire enriched prompt as a reply.
+    return connected_loop.send(
+        seed_turn.conversation_id, QUERY_TEXT, instruction=ACK, max_tokens=12
+    )
 
 
 def test_lightweight_echo_delivery(connected_loop: ConnectedLoop):
@@ -284,15 +291,17 @@ class TestCognitiveLoopSmoke:
         self, connected_loop: ConnectedLoop, graph_probe: Turn
     ):
         turn = connected_loop.send(
-            graph_probe.conversation_id, QUERY_TEXT, provider="echo"
+            graph_probe.conversation_id, QUERY_TEXT, instruction=ACK, max_tokens=12
         )
         actual = turn.provider_input.experience["content"]["payload"]
         message = actual["context_message"]
+        assert actual["provider_request_prepared"] is True
         assert actual["context_generation"] == graph_probe.generation
+        assert actual["context"] == graph_probe.context
         assert message["role"] == "system"
         assert "Relevant knowledge from memory:" in message["content"]
         assert any(name in message["content"].casefold() for name in EXPECTED_ENTITIES)
-        assert message["content"] in turn.reply
+        assert actual["messages"].count(message) == 1
 
     def test_05_provider_response_uses_context(
         self, connected_loop: ConnectedLoop, graph_probe: Turn, record_property
@@ -300,10 +309,12 @@ class TestCognitiveLoopSmoke:
         turn = connected_loop.send(
             graph_probe.conversation_id,
             "Based on what you know, who works at Nexus Robotics and what are they building? Be specific.",
-            max_tokens=200,
+            max_tokens=80,
         )
         actual = turn.provider_input.experience["content"]["payload"]
+        assert actual["provider_request_prepared"] is True
         assert actual["context_message"] is not None
+        assert actual["messages"].count(actual["context_message"]) == 1
         assert any(
             name in actual["context_message"]["content"].casefold()
             for name in EXPECTED_ENTITIES
