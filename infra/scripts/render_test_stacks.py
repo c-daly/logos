@@ -188,6 +188,12 @@ def get_port_context(
             + "}"
             for name, value in host_ports.items()
         }
+    else:
+        # Keep the existing Redis default, with an independent host-port
+        # override when another deployment already occupies it.
+        host_ports["redis_port"] = (
+            f"${{{repo_name.upper()}_TEST_REDIS_PORT:-{ports.redis}}}"
+        )
     return {
         **host_ports,
         "neo4j_http_container_port": str(ports.neo4j_http),
@@ -302,6 +308,9 @@ def build_compose_doc(
         for key, value in formatted.items()
         if key in {"version", "networks", "volumes"}
     }
+    # All downstream stacks live in containers/. The directory name alone
+    # would give them the same Compose project and therefore the same services.
+    compose_doc["name"] = context["service_prefix"]
     compose_doc["services"] = {svc: template_services[svc] for svc in services}
 
     for overlay_name in overlays:

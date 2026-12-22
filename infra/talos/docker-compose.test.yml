@@ -1,7 +1,7 @@
 version: '3.9'
 networks:
   default:
-    name: logos-test-network
+    name: talos-test-network
     driver: bridge
 volumes:
   talos_test_neo4j_data: {}
@@ -10,6 +10,7 @@ volumes:
   talos_test_milvus_minio: {}
   talos_test_milvus: {}
   talos_test_redis_data: {}
+name: talos-test
 services:
   neo4j:
     container_name: talos-test-neo4j
@@ -122,7 +123,7 @@ services:
     container_name: talos-test-redis
     image: redis:7-alpine
     ports:
-    - 6379:6379
+    - ${TALOS_TEST_REDIS_PORT:-6379}:6379
     volumes:
     - talos_test_redis_data:/data
     healthcheck:

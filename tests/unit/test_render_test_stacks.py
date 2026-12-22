@@ -37,6 +37,7 @@ def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
         cfg["project_scoped"],
     )
     assert "name" not in compose["networks"]["default"]
+    assert compose["name"] == "sophia-test"
     assert all(
         "container_name" not in service for service in compose["services"].values()
     )
@@ -56,6 +57,23 @@ def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
     assert compose["services"]["milvus-minio"]["ports"] == [
         "127.0.0.1:${SOPHIA_TEST_MINIO_API_PORT:-47900}:9000",
         "127.0.0.1:${SOPHIA_TEST_MINIO_CONSOLE_PORT:-47901}:9001",
+    ]
+
+
+@pytest.mark.parametrize("repo", ["apollo", "hermes", "logos", "talos"])
+def test_repo_stack_has_independent_project_network_and_redis_port(repo: str) -> None:
+    cfg = resolve_repo_configs(load_yaml(REPOS_FILE), [repo])[repo]
+    compose = build_compose_doc(
+        load_yaml(SERVICES_FILE),
+        cfg["context"],
+        cfg["services"],
+        cfg["overlays"],
+        cfg["project_scoped"],
+    )
+    assert compose["name"] == f"{repo}-test"
+    assert compose["networks"]["default"]["name"] == f"{repo}-test-network"
+    assert compose["services"]["redis"]["ports"] == [
+        f"${{{repo.upper()}_TEST_REDIS_PORT:-6379}}:6379"
     ]
 
 
