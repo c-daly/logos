@@ -257,7 +257,7 @@ cmd_start() {
     
     # OTel observability stack lives in ~/.claude/infra/otel (logos-otel repo)
     local otel_dir="$HOME/.claude/infra/otel"
-    if [ -d "$otel_dir" ] && [ -z "${CI:-}" ]; then
+    if [ "${LOGOS_START_SERVICES_MANAGE_OTEL:-1}" = 1 ] && [ -d "$otel_dir" ] && [ -z "${CI:-}" ]; then
         log_info "Starting OTel observability stack from $otel_dir..."
         docker compose -f "$otel_dir/docker-compose.yml" up -d 2>/dev/null &&             log_success "OTel stack started (Collector, Tempo, Loki, Prometheus, Grafana)" ||             log_warn "OTel stack failed to start (services will run without tracing)"
     fi
@@ -295,7 +295,7 @@ cmd_stop() {
     
     # OTel observability stack lives in ~/.claude/infra/otel (logos-otel repo)
     local otel_dir="$HOME/.claude/infra/otel"
-    if [ -d "$otel_dir" ] && [ -z "${CI:-}" ]; then
+    if [ "${LOGOS_START_SERVICES_MANAGE_OTEL:-1}" = 1 ] && [ -d "$otel_dir" ] && [ -z "${CI:-}" ]; then
         log_info "Stopping OTel observability stack..."
         docker compose -f "$otel_dir/docker-compose.yml" down 2>/dev/null &&             log_success "OTel stack stopped" ||             log_warn "OTel stack stop failed"
     fi
