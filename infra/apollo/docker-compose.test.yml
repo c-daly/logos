@@ -1,7 +1,7 @@
 version: '3.9'
 networks:
   default:
-    name: logos-test-network
+    name: apollo-test-network
     driver: bridge
 volumes:
   apollo_test_neo4j_data: {}
@@ -10,13 +10,14 @@ volumes:
   apollo_test_milvus_minio: {}
   apollo_test_milvus: {}
   apollo_test_redis_data: {}
+name: apollo-test
 services:
   neo4j:
     container_name: apollo-test-neo4j
     image: neo4j:5.11.0
     ports:
-    - 27474:7474
-    - 27687:7687
+    - ${APOLLO_TEST_NEO4J_HTTP_PORT:-27474}:7474
+    - ${APOLLO_TEST_NEO4J_BOLT_PORT:-27687}:7687
     environment:
     - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-logosdev}
     - NEO4J_PLUGINS=["apoc","n10s"]
@@ -85,8 +86,8 @@ services:
       timeout: 20s
       retries: 3
     ports:
-    - 127.0.0.1:27900:9000
-    - 127.0.0.1:27901:9001
+    - 127.0.0.1:${APOLLO_TEST_MINIO_API_PORT:-27900}:9000
+    - 127.0.0.1:${APOLLO_TEST_MINIO_CONSOLE_PORT:-27901}:9001
     networks:
     - default
   milvus:
@@ -105,8 +106,8 @@ services:
     volumes:
     - apollo_test_milvus:/var/lib/milvus
     ports:
-    - 27530:19530
-    - 27091:9091
+    - ${APOLLO_TEST_MILVUS_PORT:-27530}:19530
+    - ${APOLLO_TEST_MILVUS_METRICS_PORT:-27091}:9091
     healthcheck:
       test:
       - CMD
@@ -122,7 +123,7 @@ services:
     container_name: apollo-test-redis
     image: redis:7-alpine
     ports:
-    - 6379:6379
+    - 127.0.0.1:${APOLLO_TEST_REDIS_PORT:-6379}:6379
     volumes:
     - apollo_test_redis_data:/data
     healthcheck:

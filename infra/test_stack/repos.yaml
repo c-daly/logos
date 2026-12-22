@@ -7,8 +7,8 @@
 # host ports so multiple stacks can run on one host (CI) without colliding, while
 # the containers keep standard ports. The offset is the repo's API prefix, e.g.
 # apollo Neo4j bolt is published on 27687 -> container 7687. Redis is the one
-# exception (shared on 6379 for every repo). Sophia also retains standard
-# Neo4j host ports and supports explicit overrides. Host ports are injected by
+# exception (defaults to 6379). Sophia also retains standard Neo4j host ports.
+# All stacks support explicit, repo-specific host-port overrides. Host ports are injected by
 # render_test_stacks.py from logos_config.ports -- do NOT hardcode them here.
 #   hermes:  17xxx   apollo:  27xxx   logos:   37xxx   sophia:  47xxx   talos:  57xxx
 
@@ -19,7 +19,6 @@ defaults:
   context:
     service_prefix: logos-test
     volume_prefix: logos_test
-    network_name: logos-test-network
     neo4j_version: "5.11.0"
     neo4j_username: neo4j
     neo4j_password: logosdev
@@ -47,6 +46,7 @@ repos:
     path: ../hermes
     service_prefix: hermes-test
     volume_prefix: hermes_test
+    host_port_env_prefix: HERMES_TEST_
     services:
       - neo4j
       - milvus-etcd
@@ -60,6 +60,12 @@ repos:
     path: ../apollo
     service_prefix: apollo-test
     volume_prefix: apollo_test
+    host_port_env_prefix: APOLLO_TEST_
+    # Apollo's local and CI overlay has historically used the ordinary images.
+    # Keep those defaults; callers can select ML or any other published tag.
+    env:
+      SOPHIA_IMAGE_TAG: latest
+      HERMES_IMAGE_TAG: latest
     services:
       - neo4j
       - milvus-etcd
@@ -74,6 +80,7 @@ repos:
     service_prefix: logos-test
     volume_prefix: logos_test
     network_name: logos-test-network
+    host_port_env_prefix: LOGOS_TEST_
     services:
       - neo4j
       - milvus-etcd
@@ -103,6 +110,7 @@ repos:
     path: ../talos
     service_prefix: talos-test
     volume_prefix: talos_test
+    host_port_env_prefix: TALOS_TEST_
     services:
       - neo4j
       - milvus-etcd
