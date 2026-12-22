@@ -132,7 +132,11 @@ def normalize_context(
     return context
 
 
-def get_port_context(repo_name: str, host_port_env_prefix: str = "") -> dict[str, str]:
+def get_port_context(
+    repo_name: str,
+    host_port_env_prefix: str = "",
+    standard_neo4j_host_ports: bool = False,
+) -> dict[str, str]:
     """Get port values from logos_config for a repo.
 
     This is the single source of truth for port allocation.
@@ -148,15 +152,24 @@ def get_port_context(repo_name: str, host_port_env_prefix: str = "") -> dict[str
     # containers themselves keep standard ports. The offset is the repo's API
     # prefix (17xxx hermes, 27xxx apollo, ...); the published host port is
     # prefix * 1000 + (standard_port % 1000), e.g. apollo Neo4j bolt 7687 -> 27687.
-    # Redis is the exception: shared on its standard port (6379) for every repo.
+    # Redis keeps its standard port. A repo can also retain standard Neo4j
+    # host ports while exposing explicit overrides for concurrent local stacks.
     prefix = ports.api // 1000
 
     def host(standard_port: int) -> str:
         return str(prefix * 1000 + standard_port % 1000)
 
     host_ports = {
-        "neo4j_http_port": host(ports.neo4j_http),
-        "neo4j_bolt_port": host(ports.neo4j_bolt),
+        "neo4j_http_port": (
+            str(ports.neo4j_http)
+            if standard_neo4j_host_ports
+            else host(ports.neo4j_http)
+        ),
+        "neo4j_bolt_port": (
+            str(ports.neo4j_bolt)
+            if standard_neo4j_host_ports
+            else host(ports.neo4j_bolt)
+        ),
         "milvus_grpc_port": host(ports.milvus_grpc),
         "milvus_metrics_port": host(ports.milvus_metrics),
         "redis_port": str(ports.redis),
@@ -210,7 +223,9 @@ def resolve_repo_configs(
 
         # Get port values from logos_config (single source of truth)
         port_context = get_port_context(
-            name, repo_entry.get("host_port_env_prefix", "")
+            name,
+            repo_entry.get("host_port_env_prefix", ""),
+            repo_entry.get("standard_neo4j_host_ports", False),
         )
 
         context = normalize_context(

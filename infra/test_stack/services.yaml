@@ -69,8 +69,8 @@ services:
       timeout: 20s
       retries: 3
     ports:
-      - "{minio_api_port}:9000"
-      - "{minio_console_port}:9001"
+      - "127.0.0.1:{minio_api_port}:9000"
+      - "127.0.0.1:{minio_console_port}:9001"
     networks:
       - default
 
