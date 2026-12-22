@@ -54,8 +54,8 @@ def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
         "${SOPHIA_TEST_REDIS_PORT:-6379}:6379"
     ]
     assert compose["services"]["milvus-minio"]["ports"] == [
-        "${SOPHIA_TEST_MINIO_API_PORT:-47900}:9000",
-        "${SOPHIA_TEST_MINIO_CONSOLE_PORT:-47901}:9001",
+        "127.0.0.1:${SOPHIA_TEST_MINIO_API_PORT:-47900}:9000",
+        "127.0.0.1:${SOPHIA_TEST_MINIO_CONSOLE_PORT:-47901}:9001",
     ]
 
 

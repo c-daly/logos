@@ -85,8 +85,8 @@ services:
       timeout: 20s
       retries: 3
     ports:
-    - 27900:9000
-    - 27901:9001
+    - 127.0.0.1:27900:9000
+    - 127.0.0.1:27901:9001
     networks:
     - default
   milvus:
