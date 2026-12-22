@@ -16,8 +16,8 @@ services:
     container_name: hermes-test-neo4j
     image: neo4j:5.11.0
     ports:
-    - 17474:7474
-    - 17687:7687
+    - ${HERMES_TEST_NEO4J_HTTP_PORT:-17474}:7474
+    - ${HERMES_TEST_NEO4J_BOLT_PORT:-17687}:7687
     environment:
     - NEO4J_AUTH=neo4j/${NEO4J_PASSWORD:-logosdev}
     - NEO4J_PLUGINS=["apoc","n10s"]
@@ -86,8 +86,8 @@ services:
       timeout: 20s
       retries: 3
     ports:
-    - 127.0.0.1:17900:9000
-    - 127.0.0.1:17901:9001
+    - 127.0.0.1:${HERMES_TEST_MINIO_API_PORT:-17900}:9000
+    - 127.0.0.1:${HERMES_TEST_MINIO_CONSOLE_PORT:-17901}:9001
     networks:
     - default
   milvus:
@@ -106,8 +106,8 @@ services:
     volumes:
     - hermes_test_milvus:/var/lib/milvus
     ports:
-    - 17530:19530
-    - 17091:9091
+    - ${HERMES_TEST_MILVUS_PORT:-17530}:19530
+    - ${HERMES_TEST_MILVUS_METRICS_PORT:-17091}:9091
     healthcheck:
       test:
       - CMD
