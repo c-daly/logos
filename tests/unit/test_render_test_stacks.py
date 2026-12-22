@@ -25,6 +25,9 @@ def test_container_environment_matches_internal_service_ports(repo: str) -> None
     assert env["REDIS_HOST"] == "redis"
     assert env["REDIS_PORT"] == "6379"
     assert env["NEO4J_PASSWORD"] == "logosdev"
+    if repo == "apollo":
+        assert env["SOPHIA_IMAGE_TAG"] == "latest"
+        assert env["HERMES_IMAGE_TAG"] == "latest"
 
 
 def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
@@ -52,7 +55,7 @@ def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
         "${SOPHIA_TEST_MILVUS_METRICS_PORT:-47091}:9091",
     ]
     assert compose["services"]["redis"]["ports"] == [
-        "${SOPHIA_TEST_REDIS_PORT:-6379}:6379"
+        "127.0.0.1:${SOPHIA_TEST_REDIS_PORT:-6379}:6379"
     ]
     assert compose["services"]["milvus-minio"]["ports"] == [
         "127.0.0.1:${SOPHIA_TEST_MINIO_API_PORT:-47900}:9000",
@@ -77,7 +80,7 @@ def test_repo_stack_has_independent_project_network_and_host_ports(
     assert compose["name"] == f"{repo}-test"
     assert compose["networks"]["default"]["name"] == f"{repo}-test-network"
     assert compose["services"]["redis"]["ports"] == [
-        f"${{{repo.upper()}_TEST_REDIS_PORT:-6379}}:6379"
+        f"127.0.0.1:${{{repo.upper()}_TEST_REDIS_PORT:-6379}}:6379"
     ]
     assert compose["services"]["neo4j"]["ports"] == [
         f"${{{repo.upper()}_TEST_NEO4J_HTTP_PORT:-{prefix}474}}:7474",

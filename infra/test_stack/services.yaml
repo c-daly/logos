@@ -101,7 +101,7 @@ services:
     container_name: "{service_prefix}-redis"
     image: redis:7-alpine
     ports:
-      - "{redis_port}:{redis_container_port}"
+      - "127.0.0.1:{redis_port}:{redis_container_port}"
     volumes:
       - "{volume_prefix}_redis_data:/data"
     healthcheck:

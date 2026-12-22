@@ -61,6 +61,11 @@ repos:
     service_prefix: apollo-test
     volume_prefix: apollo_test
     host_port_env_prefix: APOLLO_TEST_
+    # Apollo's local and CI overlay has historically used the ordinary images.
+    # Keep those defaults; callers can select ML or any other published tag.
+    env:
+      SOPHIA_IMAGE_TAG: latest
+      HERMES_IMAGE_TAG: latest
     services:
       - neo4j
       - milvus-etcd
