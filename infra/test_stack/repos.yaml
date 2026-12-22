@@ -7,7 +7,8 @@
 # host ports so multiple stacks can run on one host (CI) without colliding, while
 # the containers keep standard ports. The offset is the repo's API prefix, e.g.
 # apollo Neo4j bolt is published on 27687 -> container 7687. Redis is the one
-# exception (shared on 6379 for every repo). Host ports are injected by
+# exception (shared on 6379 for every repo). Sophia also retains standard
+# Neo4j host ports and supports explicit overrides. Host ports are injected by
 # render_test_stacks.py from logos_config.ports -- do NOT hardcode them here.
 #   hermes:  17xxx   apollo:  27xxx   logos:   37xxx   sophia:  47xxx   talos:  57xxx
 
@@ -88,6 +89,7 @@ repos:
     volume_prefix: sophia_test
     project_scoped: true
     host_port_env_prefix: SOPHIA_TEST_
+    standard_neo4j_host_ports: true
     services:
       - neo4j
       - milvus-etcd

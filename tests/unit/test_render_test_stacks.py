@@ -41,8 +41,8 @@ def test_sophia_stack_ports_and_names_are_project_scoped() -> None:
         "container_name" not in service for service in compose["services"].values()
     )
     assert compose["services"]["neo4j"]["ports"] == [
-        "${SOPHIA_TEST_NEO4J_HTTP_PORT:-47474}:7474",
-        "${SOPHIA_TEST_NEO4J_BOLT_PORT:-47687}:7687",
+        "${SOPHIA_TEST_NEO4J_HTTP_PORT:-7474}:7474",
+        "${SOPHIA_TEST_NEO4J_BOLT_PORT:-7687}:7687",
     ]
     assert compose["services"]["neo4j"]["healthcheck"]["start_period"] == "60s"
     assert compose["services"]["neo4j"]["healthcheck"]["timeout"] == "10s"
