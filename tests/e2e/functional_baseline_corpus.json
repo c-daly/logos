@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "corpus_version": "association-reference-1",
+  "protocol_version": "association-observation-1",
+  "seed": 20261223,
+  "families": [
+    {
+      "family_id": "unique",
+      "description": "One earlier exact shared mention and an irrelevant encounter.",
+      "steps": [
+        {"id": "seed", "conversation": "main", "kind": "history", "mentions": ["Avelin", "Meres", "Nareto"], "text": "Avelin, Meres and Nareto."},
+        {"id": "decoy", "conversation": "main", "kind": "history", "mentions": ["Avelin", "Tefran", "Quelen"], "text": "Avelin, Tefran and Quelen."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Avelin", "Meres"], "text": "Avelin and Meres.", "expected": {"status": "accepted", "name": "Nareto"}}
+      ]
+    },
+    {
+      "family_id": "repeated",
+      "description": "Two distinct occurrences of identical supporting material.",
+      "steps": [
+        {"id": "seed", "conversation": "main", "kind": "history", "mentions": ["Dareth", "Vemira", "Pelorin"], "text": "Dareth, Vemira and Pelorin."},
+        {"id": "repeat", "conversation": "main", "kind": "history", "mentions": ["Dareth", "Vemira", "Pelorin"], "text": "Dareth, Vemira and Pelorin."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Dareth", "Vemira"], "text": "Dareth and Vemira.", "expected": {"status": "accepted", "name": "Pelorin"}}
+      ]
+    },
+    {
+      "family_id": "conflict",
+      "description": "Two distinct extras, with unequal support frequency.",
+      "steps": [
+        {"id": "first", "conversation": "main", "kind": "history", "mentions": ["Lethos", "Sarven", "Torika"], "text": "Lethos, Sarven and Torika."},
+        {"id": "repeat", "conversation": "main", "kind": "history", "mentions": ["Lethos", "Sarven", "Torika"], "text": "Lethos, Sarven and Torika."},
+        {"id": "competing", "conversation": "main", "kind": "history", "mentions": ["Lethos", "Sarven", "Nimira"], "text": "Lethos, Sarven and Nimira."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Lethos", "Sarven"], "text": "Lethos and Sarven.", "expected": {"status": "ambiguous", "name": null}}
+      ]
+    },
+    {
+      "family_id": "empty-isolation",
+      "description": "An exact association exists in another conversation only.",
+      "steps": [
+        {"id": "foreign", "conversation": "other", "kind": "history", "mentions": ["Fesna", "Ruvak", "Anteris"], "text": "Fesna, Ruvak and Anteris."},
+        {"id": "probe", "conversation": "isolated", "kind": "probe", "mentions": ["Fesna", "Ruvak"], "text": "Fesna and Ruvak.", "expected": {"status": "miss", "name": null}}
+      ]
+    },
+    {
+      "family_id": "near-miss",
+      "description": "A distractor overlaps one of two required graph identities.",
+      "steps": [
+        {"id": "decoy", "conversation": "main", "kind": "history", "mentions": ["Calira", "Brenok", "Velora"], "text": "Calira, Brenok and Velora."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Calira", "Zarena"], "text": "Calira and Zarena.", "expected": {"status": "miss", "name": null}}
+      ]
+    },
+    {
+      "family_id": "reordered",
+      "description": "The same two query cues appear in reverse order.",
+      "steps": [
+        {"id": "seed", "conversation": "main", "kind": "history", "mentions": ["Berian", "Valenor", "Odrisa"], "text": "Berian, Valenor and Odrisa."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Valenor", "Berian"], "text": "Valenor and Berian.", "expected": {"status": "accepted", "name": "Odrisa"}}
+      ]
+    },
+    {
+      "family_id": "swapped",
+      "description": "A shared cue with swapped targets in different conversations.",
+      "steps": [
+        {"id": "left-seed", "conversation": "left", "kind": "history", "mentions": ["Navor", "Mezrin", "Senika"], "text": "Navor, Mezrin and Senika."},
+        {"id": "right-seed", "conversation": "right", "kind": "history", "mentions": ["Navor", "Mezrin", "Corven"], "text": "Navor, Mezrin and Corven."},
+        {"id": "right-probe", "conversation": "right", "kind": "probe", "mentions": ["Navor", "Mezrin"], "text": "Navor and Mezrin.", "expected": {"status": "accepted", "name": "Corven"}},
+        {"id": "left-probe", "conversation": "left", "kind": "probe", "mentions": ["Navor", "Mezrin"], "text": "Navor and Mezrin.", "expected": {"status": "accepted", "name": "Senika"}}
+      ]
+    },
+    {
+      "family_id": "changed-cue",
+      "description": "Change the second cue within one continuing conversation.",
+      "steps": [
+        {"id": "one", "conversation": "main", "kind": "history", "mentions": ["Halver", "Sirel", "Ivenza"], "text": "Halver, Sirel and Ivenza."},
+        {"id": "two", "conversation": "main", "kind": "history", "mentions": ["Halver", "Dorven", "Brelia"], "text": "Halver, Dorven and Brelia."},
+        {"id": "first-probe", "conversation": "main", "kind": "probe", "mentions": ["Halver", "Sirel"], "text": "Halver and Sirel.", "expected": {"status": "accepted", "name": "Ivenza"}},
+        {"id": "changed-probe", "conversation": "main", "kind": "probe", "mentions": ["Halver", "Dorven"], "text": "Halver and Dorven.", "expected": {"status": "accepted", "name": "Brelia"}}
+      ]
+    },
+    {
+      "family_id": "correction",
+      "description": "Retain both earlier and explicitly corrected evidence; current exact shared-mention policy abstains on competing extras.",
+      "steps": [
+        {"id": "first", "conversation": "main", "kind": "history", "mentions": ["Kavren", "Telora", "Esmina"], "text": "Kavren, Telora and Esmina."},
+        {"id": "before", "conversation": "main", "kind": "probe", "mentions": ["Kavren", "Telora"], "text": "Kavren and Telora.", "expected": {"status": "accepted", "name": "Esmina"}},
+        {"id": "correct", "conversation": "main", "kind": "history", "mentions": ["Kavren", "Telora", "Vasrin"], "text": "Correction: Kavren, Telora and Vasrin were together."},
+        {"id": "after", "conversation": "main", "kind": "probe", "mentions": ["Kavren", "Telora"], "text": "Kavren and Telora.", "expected": {"status": "ambiguous", "name": null}, "corrected_proposition": "Vasrin"}
+      ]
+    },
+    {
+      "family_id": "no-extra",
+      "description": "An exact shared mention without additional content, followed by a no-cue proposal.",
+      "steps": [
+        {"id": "seed", "conversation": "main", "kind": "history", "mentions": ["Vorith", "Imera"], "text": "Vorith and Imera."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Vorith", "Imera"], "text": "Vorith and Imera.", "expected": {"status": "miss", "name": null}},
+        {"id": "empty-probe", "conversation": "main", "kind": "probe", "mentions": [], "text": "No particular name.", "expected": {"status": "no_cue", "name": null}}
+      ]
+    },
+    {
+      "family_id": "same-request",
+      "description": "Direct-proposal controlled fixture repeats a logical request identity across its two proposals.",
+      "profiles": ["ordinary-controlled"],
+      "steps": [
+        {"id": "seed", "conversation": "main", "request_group": "same", "kind": "history", "mentions": ["Alveth", "Rilena", "Navori"], "text": "Alveth, Rilena and Navori."},
+        {"id": "probe", "conversation": "main", "request_group": "same", "kind": "probe", "mentions": ["Alveth", "Rilena"], "text": "Alveth and Rilena.", "expected": {"status": "miss", "name": null}}
+      ]
+    },
+    {
+      "family_id": "multi-extra",
+      "description": "One eligible occurrence has two distinct extra graph identities.",
+      "steps": [
+        {"id": "seed", "conversation": "main", "kind": "history", "mentions": ["Zephrin", "Velnar", "Taria", "Olveth"], "text": "Zephrin, Velnar, Taria and Olveth."},
+        {"id": "probe", "conversation": "main", "kind": "probe", "mentions": ["Zephrin", "Velnar"], "text": "Zephrin and Velnar.", "expected": {"status": "ambiguous", "name": null}}
+      ]
+    }
+  ]
+}
