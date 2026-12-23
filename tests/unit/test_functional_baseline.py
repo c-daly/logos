@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ import pytest
 from tests.e2e.cognitive_loop_support import Occurrence
 from tests.e2e.functional_baseline import (
     ASSOCIATION_HEADING,
+    CORPUS_PATH,
     ORDINARY,
     Family,
     artifact_reference,
@@ -63,6 +65,40 @@ def test_frozen_families_have_independent_names_and_defensible_probes():
     correction = _family("correction").steps[-1]
     assert correction.expected.status == "ambiguous"
     assert correction.corrected_proposition == "Vasrin"
+
+
+def test_held_out_corpus_has_disjoint_families_and_frozen_probe_expectations():
+    reference = load_corpus()
+    held_out = load_corpus(
+        CORPUS_PATH.with_name("functional_baseline_held_out_corpus.json")
+    )
+    assert held_out.corpus_version == "association-held-out-direct-1"
+    assert held_out.protocol_version == reference.protocol_version
+    assert held_out.seed != reference.seed
+    assert len(held_out.families) == 4
+
+    def names(corpus):
+        return {
+            name.casefold()
+            for family in corpus.families
+            for step in family.steps
+            for name in step.mentions
+        }
+
+    assert len(names(held_out)) == 20
+    assert names(held_out).isdisjoint(names(reference))
+    assert sum(len(family.steps) for family in held_out.families) == 22
+    outcomes: Counter[str] = Counter()
+    cue_counts: set[int] = set()
+    for family in held_out.families:
+        assert family.profiles == (ORDINARY,)
+        for index, step in enumerate(family.steps):
+            if step.expected is not None:
+                assert fixture_oracle(step, family.steps[:index]) == step.expected
+                outcomes[step.expected.status] += 1
+                cue_counts.add(len(step.mentions))
+    assert outcomes == {"accepted": 5, "miss": 2, "ambiguous": 3, "no_cue": 1}
+    assert cue_counts == {0, 1, 2, 3, 4}
 
 
 def test_corpus_rejects_answer_leakage_and_wrong_frozen_oracle():
