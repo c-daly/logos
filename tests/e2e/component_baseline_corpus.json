@@ -1,6 +1,6 @@
 {
-    "corpus_version": "state-planning-1",
-    "protocol_version": "component-1",
+    "corpus_version": "state-planning-2",
+    "protocol_version": "component-2",
     "planning": [
         {
             "id": "linear",
@@ -239,7 +239,7 @@
                     "location": "bin"
                 },
                 "after": null,
-                "changed_properties": [],
+                "changed_properties": null,
                 "snapshot": {}
             }
         }

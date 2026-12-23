@@ -247,6 +247,19 @@ def run_planning(run: ComponentRun) -> bool:
     return complete
 
 
+def entity_observation(
+    diff: dict[str, Any], snapshot: dict[str, Any]
+) -> dict[str, Any]:
+    """Retain the actual diff, including absent optional property-change details."""
+    observed = {key: diff[key] for key in ("operation", "before", "after")}
+    changed_properties = diff["changed_properties"]
+    observed["changed_properties"] = (
+        sorted(changed_properties) if changed_properties is not None else None
+    )
+    observed["snapshot"] = snapshot
+    return observed
+
+
 def run_state(run: ComponentRun) -> bool:
     service = importlib.import_module("sophia.cwm_a").CWMAStateService(
         source="qualification"
@@ -263,6 +276,7 @@ def run_state(run: ComponentRun) -> bool:
             evidence = {"fixture": case, "reason": "earlier state operation failed"}
             outcome = "unmeasured"
         else:
+            state = None
             try:
                 if case["operation"] == "delete":
                     state = service.emit_entity_deletion("sample", "object")
@@ -271,9 +285,7 @@ def run_state(run: ComponentRun) -> bool:
                         "sample", "object", case["properties"]
                     )
                 (diff,) = state.data["entities"]
-                observed = {key: diff[key] for key in ("operation", "before", "after")}
-                observed["changed_properties"] = sorted(diff["changed_properties"])
-                observed["snapshot"] = service.get_snapshot()
+                observed = entity_observation(diff, service.get_snapshot())
                 provenance = (
                     state.model_type == "CWM_A"
                     and state.data["source"] == "qualification"
@@ -292,6 +304,9 @@ def run_state(run: ComponentRun) -> bool:
                 evidence = {
                     "fixture": case,
                     "error": f"{type(error).__name__}: {error}",
+                    "state": (
+                        state.model_dump(mode="json") if state is not None else None
+                    ),
                 }
                 outcome = "error"
         run.record(
@@ -310,7 +325,7 @@ def run_state(run: ComponentRun) -> bool:
         if case["operation"] == "delete":
             control_properties = None
             operation = "delete"
-            changed: list[str] = []
+            changed: list[str] | None = None
         else:
             control_properties = case["properties"].copy()
             operation = "create" if before is None else "update"
