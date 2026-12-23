@@ -169,7 +169,8 @@ def runner_copy(fake_commands: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     command(
         repo / "scripts",
         "start_services.sh",
-        'printf "%s %s %s\\n" "$1" "$REDIS_HOST:$REDIS_PORT" "$REDIS_URL" >> "$APP_TRACE"',
+        'printf "%s %s %s %s\\n" "$1" "$REDIS_HOST:$REDIS_PORT" "$REDIS_URL" '
+        '"${OTEL_SDK_DISABLED:-unset}" >> "$APP_TRACE"',
     )
     command(
         fake_commands,
@@ -237,6 +238,7 @@ def test_app_start_uses_verified_redis_fields_and_url(
     monkeypatch.setenv("REDIS_PORT", "44379")
     monkeypatch.setenv("REDIS_URL", "redis://wrong-host:6379/0")
     monkeypatch.setenv("LOGOS_E2E_STORE_MARKER", "expected-marker")
+    monkeypatch.delenv("OTEL_SDK_DISABLED", raising=False)
     if owned:
         monkeypatch.setenv("TEST_COMPOSE_REDIS", "redis")
 
@@ -250,7 +252,34 @@ def test_app_start_uses_verified_redis_fields_and_url(
         f"check {int(not owned)} {endpoint}",
         "logos-seed-hcg",
         "seed-milvus",
-        f"start {endpoint} redis://{endpoint}/0",
+        f"start {endpoint} redis://{endpoint}/0 true",
         "pytest",
-        f"stop {endpoint} redis://{endpoint}/0",
+        f"stop {endpoint} redis://{endpoint}/0 unset",
     ]
+
+
+def test_app_launcher_does_not_own_shared_collector(
+    fake_commands: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ordinary start is independent, and even opt-in startup never owns stop."""
+    launcher = fake_commands / "repo/scripts/start_services.sh"
+    launcher.parent.mkdir(parents=True)
+    shutil.copy2(ROOT / "scripts/start_services.sh", launcher)
+    collector_dir = fake_commands / "collector"
+    collector_dir.mkdir()
+    trace = fake_commands / "collector-calls"
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("LOGOS_START_SERVICES_MANAGE_OTEL", raising=False)
+    monkeypatch.setenv("LOGOS_OTEL_DIR", str(collector_dir))
+    monkeypatch.setenv("COLLECTOR_TRACE", str(trace))
+    command(collector_dir, "start.sh", 'echo start >> "$COLLECTOR_TRACE"')
+    command(fake_commands, "docker", 'echo docker "$*" >> "$COLLECTOR_TRACE"')
+    command(fake_commands, "ss", "exit 0")
+
+    assert run("start", script=launcher).returncode == 0
+    assert not trace.exists()
+
+    monkeypatch.setenv("LOGOS_START_SERVICES_MANAGE_OTEL", "1")
+    assert run("start", script=launcher).returncode == 0
+    assert run("stop", script=launcher).returncode == 0
+    assert trace.read_text().splitlines() == ["start"]

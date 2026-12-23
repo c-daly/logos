@@ -14,20 +14,16 @@ The `logos_observability` module provides:
 ### Basic Setup
 
 ```python
-from logos_observability import setup_telemetry, get_logger
+from logos_observability import setup_service_telemetry, flush_telemetry, get_logger
 
-# Initialize OpenTelemetry with console export (dev mode)
-setup_telemetry(service_name="sophia", export_to_console=True)
-
-# Initialize with OTLP export to collector (production)
-setup_telemetry(
-    service_name="sophia", 
-    export_to_console=False,
-    otlp_endpoint="http://localhost:4317"
-)
+# Load service configuration first, then initialize traces and metrics.
+setup_service_telemetry("sophia")
 
 # Get a structured logger
 logger = get_logger("sophia.planner")
+
+# At the end of the application lifespan or short-lived command:
+flush_telemetry()
 ```
 
 ### Logging Events
@@ -123,9 +119,9 @@ Each line is a valid JSON object:
 ### Sophia Service
 
 ```python
-from logos_observability import setup_telemetry, get_logger
+from logos_observability import setup_service_telemetry, get_logger
 
-setup_telemetry(service_name="sophia")
+setup_service_telemetry("sophia")
 logger = get_logger("sophia.orchestrator")
 
 # In planner
@@ -142,9 +138,9 @@ logger.log_process_execution(
 ### Hermes Service
 
 ```python
-from logos_observability import setup_telemetry, get_logger
+from logos_observability import setup_service_telemetry, get_logger
 
-setup_telemetry(service_name="hermes")
+setup_service_telemetry("hermes")
 logger = get_logger("hermes.embedding")
 
 # Log embedding creation
@@ -159,9 +155,9 @@ logger._log_event(
 ### Apollo Client
 
 ```python
-from logos_observability import setup_telemetry, get_logger
+from logos_observability import setup_service_telemetry, get_logger
 
-setup_telemetry(service_name="apollo-cli")
+setup_service_telemetry("apollo-cli")
 logger = get_logger("apollo.cli")
 
 # Log user interactions
@@ -174,16 +170,31 @@ logger._log_event(
 
 ## Configuration
 
-Environment variables for configuration:
+`setup_service_telemetry` uses `logos_config.OtelConfig`. Process environment variables
+take precedence over an optional `env` mapping from a parsed service configuration file.
 
-- `LOGOS_TELEMETRY_DIR` - Output directory for telemetry files (default: `/tmp/logos_telemetry`)
-- `LOGOS_TELEMETRY_CONSOLE` - Enable console output (default: `false`)
-- `LOGOS_SERVICE_NAME` - Service name for telemetry (default: `logos-service`)
-- `OTEL_EXPORTER_OTLP_ENDPOINT` - OTLP collector endpoint (default: none, e.g., `http://localhost:4317`)
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:4317` | OTLP gRPC collector. An explicit empty value disables OTLP export. |
+| `OTEL_SERVICE_NAME` | Service's supplied name | Identifies both trace and metric resources. |
+| `OTEL_CONSOLE_EXPORT` | `false` | Enables console export for both signals. |
+| `OTEL_SDK_DISABLED` | `false` | Skips initialization of both providers. Useful for isolated CI. |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | `3` | Per-attempt OTLP transport timeout in seconds. |
+| `OTEL_EXPORTER_OTLP_INSECURE` | Endpoint scheme | Overrides transport security for gRPC. |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Periodic metric export interval in milliseconds. |
+
+Provider initialization is process-scoped. Repeating setup reuses the active providers,
+so process settings should be finalized before initialization. The service should call
+`flush_telemetry()` from its shutdown handler or CLI `finally` block to give queued
+traces and metrics a bounded opportunity to export. The default flush budget is two
+seconds. Successful flushing means that the SDK completed its work within that budget.
+Collector reachability and delivery can be checked at the receiver. Collector failures
+can result in lost telemetry. Legacy `setup_telemetry` and `setup_metrics` entry points
+remain available for direct provider configuration.
 
 ## OpenTelemetry Collector Integration
 
-For distributed tracing with Grafana/Tempo:
+For distributed traces in Grafana/Tempo and metrics in Prometheus:
 
 1. Start the observability stack (from [`logos-otel`](https://github.com/c-daly/logos-otel)):
    ```bash
@@ -191,19 +202,19 @@ For distributed tracing with Grafana/Tempo:
    ./start.sh
    ```
 
-2. Configure your service:
-   ```python
-   import os
-   from logos_observability import setup_telemetry
-   
-   setup_telemetry(
-       service_name="sophia",
-       export_to_console=False,
-       otlp_endpoint=os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
-   )
-   ```
+2. Launch an instrumented service with the settings above. Host processes use
+   the default local gRPC endpoint. For a bridged container, `localhost` refers
+   to the application container. Configure `OTEL_EXPORTER_OTLP_ENDPOINT` with the
+   reachable gRPC address of the shared collector, such as a collector service
+   name on a shared Docker network. Set the endpoint empty or disable the SDK
+   when no collector is required.
 
 3. Access Grafana dashboards at http://localhost:3000
+
+The Foundry `scripts/start_services.sh` launcher leaves shared collector lifecycle
+to `logos-otel`. To request collector startup along with the applications, set
+`LOGOS_START_SERVICES_MANAGE_OTEL=1` and optionally set `LOGOS_OTEL_DIR` to its
+installation directory. Stopping applications leaves the shared collector running.
 
 See the [logos-otel README](https://github.com/c-daly/logos-otel) for complete documentation.
 

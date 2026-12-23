@@ -8,12 +8,16 @@ Does NOT require collector/Tempo running - uses in-memory spans.
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export import (
+    SimpleSpanProcessor,
+    SpanExporter,
+    SpanExportResult,
+)
 
 from logos_observability import get_logger, get_tracer, setup_telemetry
 
 
-class InMemorySpanExporter:
+class InMemorySpanExporter(SpanExporter):
     """In-memory span exporter for testing."""
 
     def __init__(self):
@@ -22,7 +26,7 @@ class InMemorySpanExporter:
     def export(self, spans):
         """Collect spans for verification."""
         self.spans.extend(spans)
-        return trace.SpanExportResult.SUCCESS
+        return SpanExportResult.SUCCESS
 
     def shutdown(self):
         """Cleanup."""
@@ -146,13 +150,15 @@ def test_span_error_handling():
     assert error_span.status.status_code == trace.StatusCode.ERROR
 
 
-def test_multiple_services():
-    """Test multiple service instances with different names."""
+def test_repeated_setup_returns_process_provider():
+    """The OpenTelemetry provider and resource are process-scoped."""
     services = ["sophia", "hermes", "apollo"]
+    initial = setup_telemetry(service_name="sophia", export_to_console=False)
 
     for service in services:
         provider = setup_telemetry(service_name=service, export_to_console=False)
-        assert provider is not None
+        assert provider is initial
+        assert provider is trace.get_tracer_provider()
 
         tracer = get_tracer(service)
         with tracer.start_as_current_span(f"{service}-operation") as span:
