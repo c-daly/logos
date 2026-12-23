@@ -334,7 +334,9 @@ Prerequisites:
         - Infrastructure must be running (Neo4j, Milvus)
             Run: cd ../infra && docker compose -f docker-compose.hcg.dev.yml up -d
             Or:  ../tests/e2e/run_e2e.sh up
-        - OTel stack (Collector, Tempo, Grafana) is started automatically
+        - Start the shared OTel stack independently for telemetry export.
+            To start it with the applications: LOGOS_START_SERVICES_MANAGE_OTEL=1 $0 start
+            Stopping applications leaves the shared collector running.
 
     - Poetry environments must be set up in each repository
 EOF

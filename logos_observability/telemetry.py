@@ -43,7 +43,8 @@ _provider_lock = RLock()
 _tracer_provider: trace.TracerProvider | None = None
 _meter_provider: metrics.MeterProvider | None = None
 _owned_providers: list[TracerProvider | MeterProvider] = []
-_flush_future: Future[bool] | None = None
+_pending_flush: tuple[Future[bool], float] | None = None
+_flush_running = False
 
 
 class StructuredLogger:
@@ -386,10 +387,8 @@ def setup_service_telemetry(
 
 
 def _flush_providers(
-    providers: tuple[TracerProvider | MeterProvider, ...],
-    deadline: float,
-    future: Future[bool],
-) -> None:
+    providers: tuple[TracerProvider | MeterProvider, ...], deadline: float
+) -> bool:
     success = True
     for provider in providers:
         remaining = int((deadline - monotonic()) * 1000)
@@ -401,7 +400,20 @@ def _flush_providers(
         except Exception as error:
             _logger.warning("OpenTelemetry flush failed (%s)", type(error).__name__)
             success = False
-    future.set_result(success)
+    return success
+
+
+def _flush_loop() -> None:
+    global _pending_flush, _flush_running
+    while True:
+        with _provider_lock:
+            if _pending_flush is None:
+                _flush_running = False
+                return
+            future, deadline = _pending_flush
+            _pending_flush = None
+            providers = tuple(_owned_providers)
+        future.set_result(_flush_providers(providers, deadline))
 
 
 def flush_telemetry(timeout_millis: int = 2000) -> bool:
@@ -409,24 +421,29 @@ def flush_telemetry(timeout_millis: int = 2000) -> bool:
 
     The locked SDK's metric reader can block during OTLP retry even when given
     a timeout. Run flush on a daemon thread so that a collector failure cannot
-    delay a service indefinitely. Reuse any pending flush on repeated calls.
+    delay a service indefinitely. Calls arriving during an active pass share
+    the next pending pass, so spans emitted since the active pass are flushed.
     A true result means the SDK finished flushing within budget. Check delivery
     at the receiver.
     """
     deadline = monotonic() + max(0, timeout_millis) / 1000
-    global _flush_future
+    global _pending_flush, _flush_running
     with _provider_lock:
         if not _owned_providers:
             return True
-        if _flush_future is None or _flush_future.done():
-            _flush_future = Future()
+        if _pending_flush is None:
+            future: Future[bool] = Future()
+            _pending_flush = (future, deadline)
+        else:
+            future, pending_deadline = _pending_flush
+            _pending_flush = (future, max(deadline, pending_deadline))
+        if not _flush_running:
+            _flush_running = True
             Thread(
-                target=_flush_providers,
-                args=(tuple(_owned_providers), deadline, _flush_future),
+                target=_flush_loop,
                 name="logos-telemetry-flush",
                 daemon=True,
             ).start()
-        future = _flush_future
     try:
         return future.result(timeout=max(0, deadline - monotonic()))
     except TimeoutError:

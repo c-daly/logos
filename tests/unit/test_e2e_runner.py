@@ -276,6 +276,9 @@ def test_app_launcher_does_not_own_shared_collector(
     command(fake_commands, "docker", 'echo docker "$*" >> "$COLLECTOR_TRACE"')
     command(fake_commands, "ss", "exit 0")
 
+    help_text = run("help", script=launcher).stdout
+    assert "LOGOS_START_SERVICES_MANAGE_OTEL=1" in help_text
+    assert "leaves the shared collector running" in help_text
     assert run("start", script=launcher).returncode == 0
     assert not trace.exists()
 

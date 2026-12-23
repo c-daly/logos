@@ -210,6 +210,65 @@ def test_unavailable_receiver_cannot_delay_command_exit() -> None:
     )
 
 
+def test_overlapping_flush_waits_for_a_new_pass() -> None:
+    run_isolated(
+        """
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from time import monotonic
+
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+        from logos_observability import flush_telemetry, telemetry
+
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider(shutdown_on_exit=False)
+        provider.add_span_processor(BatchSpanProcessor(exporter, schedule_delay_millis=60000))
+        tracer = provider.get_tracer('qualification')
+        metric_started, metric_release = Event(), Event()
+
+        class BlockingMetrics:
+            calls = 0
+
+            def force_flush(self, timeout_millis):
+                self.calls += 1
+                if self.calls == 1:
+                    metric_started.set()
+                    assert metric_release.wait(4)
+                return True
+
+        blocker = BlockingMetrics()
+        telemetry._owned_providers.extend([provider, blocker])
+        with tracer.start_as_current_span('first'):
+            pass
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(flush_telemetry, 5000)
+            assert metric_started.wait(3)
+            assert [span.name for span in exporter.get_finished_spans()] == ['first']
+            with tracer.start_as_current_span('final'):
+                pass
+            second = pool.submit(flush_telemetry, 5000)
+            try:
+                deadline = monotonic() + 2
+                while monotonic() < deadline:
+                    with telemetry._provider_lock:
+                        if telemetry._pending_flush is not None:
+                            break
+                    Event().wait(0.01)
+                else:
+                    raise AssertionError('overlapping call did not queue a fresh pass')
+            finally:
+                metric_release.set()
+            assert first.result(timeout=5)
+            assert second.result(timeout=5)
+        assert [span.name for span in exporter.get_finished_spans()] == ['first', 'final']
+        assert blocker.calls == 2
+        provider.shutdown()
+        """
+    )
+
+
 def test_unavailable_exporter() -> None:
     run_isolated(
         """
