@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface AssociationMention
  */
 export interface AssociationMention {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -59,8 +58,7 @@ export function AssociationMentionFromJSONTyped(json: any, ignoreDiscriminator: 
         return json;
     }
     return {
-        
-            ...json,
+
         'nodeUuid': json['node_uuid'],
         'name': json['name'],
         'type': json['type'],
@@ -77,8 +75,7 @@ export function AssociationMentionToJSONTyped(value?: AssociationMention | null,
     }
 
     return {
-        
-            ...value,
+
         'node_uuid': value['nodeUuid'],
         'name': value['name'],
         'type': value['type'],

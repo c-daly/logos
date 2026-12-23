@@ -34,7 +34,6 @@ import {
  * @interface BaselineRun
  */
 export interface BaselineRun {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -83,8 +82,7 @@ export function BaselineRunFromJSONTyped(json: any, ignoreDiscriminator: boolean
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'manifest': RunManifestFromJSON(json['manifest']),
         'cases': ((json['cases'] as Array<any>).map(CaseResultFromJSON)),
@@ -101,8 +99,7 @@ export function BaselineRunToJSONTyped(value?: BaselineRun | null, ignoreDiscrim
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'manifest': RunManifestToJSON(value['manifest']),
         'cases': ((value['cases'] as Array<any>).map(CaseResultToJSON)),

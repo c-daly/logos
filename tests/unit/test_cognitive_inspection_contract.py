@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
 from logos_observability.cognition import (
@@ -22,6 +23,7 @@ from logos_observability.cognition import (
     DeliveryDetail,
     EvidenceReference,
     GraphDetail,
+    InspectionDetail,
     InspectionPage,
     InspectionReadback,
     InspectionRecord,
@@ -37,6 +39,13 @@ from scripts.render_cognitive_inspection_schema import (
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATION = "00000000000000000001:" + "a" * 64 + ":02"
+
+
+def _validator(name: str) -> Draft202012Validator:
+    document = yaml.safe_load(
+        (ROOT / "contracts/schemas/cognitive-inspection.yaml").read_text()
+    )
+    return Draft202012Validator({"$ref": f"#/components/schemas/{name}", **document})
 
 
 def test_shared_openapi_components_match_wire_models() -> None:
@@ -97,7 +106,7 @@ def test_generated_clients_decode_all_stage_variants(
 ) -> None:
     monkeypatch.syspath_prepend(str(ROOT / f"sdk/python/{service}"))
     sdk = import_module(f"logos_{service}_sdk.models")
-    details = (
+    details: tuple[InspectionDetail, ...] = (
         ReceiptDetail(status="committed", whole_digest="outer"),
         GraphDetail(operation="query", candidate_count=0),
         BindingDetail(status="missing", bindings_complete=False),
@@ -157,23 +166,30 @@ def test_generated_clients_decode_all_stage_variants(
     assert decoded.records[3].detail.actual_instance.evidence[0].event_id == "previous"
     assert decoded.records[0].correlation.occurred_at.minute == 0
     assert decoded.records[0].correlation.observed_at.minute == 1
+    _validator("InspectionPage").validate(decoded.to_dict())
+    assert InspectionPage.model_validate_json(decoded.to_json()) == page
 
 
 def test_readback_provenance_and_availability_are_separate() -> None:
-    common = {"record_id": "record", "correlation": CognitiveCorrelation()}
+    correlation = CognitiveCorrelation()
     with pytest.raises(ValidationError, match="requires a receipt"):
         InspectionReadback(
-            **common, availability="available", source="verified_retained"
+            record_id="record",
+            correlation=correlation,
+            availability="available",
+            source="verified_retained",
         )
     with pytest.raises(ValidationError, match="cannot supply content"):
         InspectionReadback(
-            **common,
+            record_id="record",
+            correlation=correlation,
             availability="unavailable",
             source="unavailable",
             content={"label": "unknown origin"},
         )
     verified = InspectionReadback(
-        **common,
+        record_id="record",
+        correlation=correlation,
         availability="available",
         source="verified_retained",
         receipt=ReceiptDetail(status="committed", whole_digest="outer"),
@@ -182,6 +198,35 @@ def test_readback_provenance_and_availability_are_separate() -> None:
     assert (
         InspectionReadback.model_validate_json(verified.model_dump_json()) == verified
     )
+
+
+def test_exported_readback_schema_enforces_provenance_conditions() -> None:
+    validator = _validator("InspectionReadback")
+    common = {"record_id": "record", "correlation": {}}
+    receipt = ReceiptDetail(status="committed").model_dump(mode="json")
+    verified = {
+        **common,
+        "availability": "available",
+        "source": "verified_retained",
+        "receipt": receipt,
+        "content": None,
+    }
+    unavailable = {
+        **common,
+        "availability": "unavailable",
+        "source": "unavailable",
+    }
+    assert validator.is_valid(verified)
+    assert validator.is_valid(unavailable)
+    assert validator.is_valid({**unavailable, "content": None})
+    assert validator.is_valid({**verified, "source": "journal", "receipt": None})
+    assert not validator.is_valid({**verified, "receipt": None})
+    assert not validator.is_valid(
+        {key: value for key, value in verified.items() if key != "receipt"}
+    )
+    assert not validator.is_valid({**verified, "availability": "partial"})
+    assert not validator.is_valid({**unavailable, "content": {"unverified": True}})
+    assert not validator.is_valid({**unavailable, "availability": "available"})
 
 
 def test_new_optional_fields_preserve_existing_sdk_array_item_types(
@@ -242,3 +287,5 @@ def test_baseline_artifact_retains_failure_and_independent_unit(
     assert decoded.cases[0].outcome == "failed"
     assert decoded.cases[0].observed == {"status": "guessed"}
     assert decoded.manifest.artifacts[0].sha256 == digest
+    _validator("BaselineRun").validate(decoded.to_dict())
+    assert BaselineRun.model_validate_json(decoded.to_json()) == run

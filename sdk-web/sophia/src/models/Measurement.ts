@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface Measurement
  */
 export interface Measurement {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -59,8 +58,7 @@ export function MeasurementFromJSONTyped(json: any, ignoreDiscriminator: boolean
         return json;
     }
     return {
-        
-            ...json,
+
         'name': json['name'],
         'value': json['value'],
         'unit': json['unit'],
@@ -77,8 +75,7 @@ export function MeasurementToJSONTyped(value?: Measurement | null, ignoreDiscrim
     }
 
     return {
-        
-            ...value,
+
         'name': value['name'],
         'value': value['value'],
         'unit': value['unit'],

@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface AssociationSupport
  */
 export interface AssociationSupport {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -77,8 +76,7 @@ export function AssociationSupportFromJSONTyped(json: any, ignoreDiscriminator: 
         return json;
     }
     return {
-        
-            ...json,
+
         'eventId': json['event_id'],
         'proposalEventId': json['proposal_event_id'] == null ? undefined : json['proposal_event_id'],
         'sequence': json['sequence'],
@@ -98,8 +96,7 @@ export function AssociationSupportToJSONTyped(value?: AssociationSupport | null,
     }
 
     return {
-        
-            ...value,
+
         'event_id': value['eventId'],
         'proposal_event_id': value['proposalEventId'],
         'sequence': value['sequence'],

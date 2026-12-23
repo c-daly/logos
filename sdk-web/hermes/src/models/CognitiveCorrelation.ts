@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface CognitiveCorrelation
  */
 export interface CognitiveCorrelation {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -122,8 +121,7 @@ export function CognitiveCorrelationFromJSONTyped(json: any, ignoreDiscriminator
         return json;
     }
     return {
-        
-            ...json,
+
         'lifeId': json['life_id'] == null ? undefined : json['life_id'],
         'conversationId': json['conversation_id'] == null ? undefined : json['conversation_id'],
         'requestId': json['request_id'] == null ? undefined : json['request_id'],
@@ -151,8 +149,7 @@ export function CognitiveCorrelationToJSONTyped(value?: CognitiveCorrelation | n
     }
 
     return {
-        
-            ...value,
+
         'life_id': value['lifeId'],
         'conversation_id': value['conversationId'],
         'request_id': value['requestId'],

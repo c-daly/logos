@@ -27,7 +27,6 @@ import {
  * @interface InspectionPage
  */
 export interface InspectionPage {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -103,8 +102,7 @@ export function InspectionPageFromJSONTyped(json: any, ignoreDiscriminator: bool
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'records': json['records'] == null ? undefined : ((json['records'] as Array<any>).map(InspectionRecordFromJSON)),
         'nextCursor': json['next_cursor'] == null ? undefined : json['next_cursor'],
@@ -124,8 +122,7 @@ export function InspectionPageToJSONTyped(value?: InspectionPage | null, ignoreD
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'records': value['records'] == null ? undefined : ((value['records'] as Array<any>).map(InspectionRecordToJSON)),
         'next_cursor': value['nextCursor'],

@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface InspectionScope
  */
 export interface InspectionScope {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -88,8 +87,7 @@ export function InspectionScopeFromJSONTyped(json: any, ignoreDiscriminator: boo
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'id': json['id'],
         'label': json['label'] == null ? undefined : json['label'],
@@ -109,8 +107,7 @@ export function InspectionScopeToJSONTyped(value?: InspectionScope | null, ignor
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'id': value['id'],
         'label': value['label'],

@@ -70,14 +70,11 @@ class AssociationMention(BaseModel):
         ])
 
         _dict = self.model_dump(
+            mode="json",
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
         )
-        # puts key-value pairs in additional_properties in the top level
-        if self.additional_properties is not None:
-            for _key, _value in self.additional_properties.items():
-                _dict[_key] = _value
 
         return _dict
 

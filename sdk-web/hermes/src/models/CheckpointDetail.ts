@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface CheckpointDetail
  */
 export interface CheckpointDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -105,8 +104,7 @@ export function CheckpointDetailFromJSONTyped(json: any, ignoreDiscriminator: bo
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'operation': json['operation'],
         'status': json['status'],
@@ -129,8 +127,7 @@ export function CheckpointDetailToJSONTyped(value?: CheckpointDetail | null, ign
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'operation': value['operation'],
         'status': value['status'],

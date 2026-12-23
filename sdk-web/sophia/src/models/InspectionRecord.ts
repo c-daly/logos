@@ -41,7 +41,6 @@ import {
  * @interface InspectionRecord
  */
 export interface InspectionRecord {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -140,8 +139,7 @@ export function InspectionRecordFromJSONTyped(json: any, ignoreDiscriminator: bo
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'recordId': json['record_id'],
         'producer': json['producer'],
@@ -164,8 +162,7 @@ export function InspectionRecordToJSONTyped(value?: InspectionRecord | null, ign
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'record_id': value['recordId'],
         'producer': value['producer'],

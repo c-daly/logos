@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface MaintenanceDetail
  */
 export interface MaintenanceDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -93,8 +92,7 @@ export function MaintenanceDetailFromJSONTyped(json: any, ignoreDiscriminator: b
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'jobType': json['job_type'],
         'status': json['status'],
@@ -115,8 +113,7 @@ export function MaintenanceDetailToJSONTyped(value?: MaintenanceDetail | null, i
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'job_type': value['jobType'],
         'status': value['status'],

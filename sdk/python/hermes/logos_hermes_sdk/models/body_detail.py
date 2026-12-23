@@ -85,6 +85,7 @@ class BodyDetail(BaseModel):
         ])
 
         _dict = self.model_dump(
+            mode="json",
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
@@ -108,10 +109,6 @@ class BodyDetail(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of observation
         if self.observation:
             _dict['observation'] = self.observation.to_dict()
-        # puts key-value pairs in additional_properties in the top level
-        if self.additional_properties is not None:
-            for _key, _value in self.additional_properties.items():
-                _dict[_key] = _value
 
         # set to None if goal (nullable) is None
         # and model_fields_set contains the field

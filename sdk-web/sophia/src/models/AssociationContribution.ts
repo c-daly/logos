@@ -27,7 +27,6 @@ import {
  * @interface AssociationContribution
  */
 export interface AssociationContribution {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -107,8 +106,7 @@ export function AssociationContributionFromJSONTyped(json: any, ignoreDiscrimina
         return json;
     }
     return {
-        
-            ...json,
+
         'eventId': json['event_id'],
         'annotationEventId': json['annotation_event_id'],
         'sequence': json['sequence'],
@@ -131,8 +129,7 @@ export function AssociationContributionToJSONTyped(value?: AssociationContributi
     }
 
     return {
-        
-            ...value,
+
         'event_id': value['eventId'],
         'annotation_event_id': value['annotationEventId'],
         'sequence': value['sequence'],

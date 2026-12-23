@@ -27,7 +27,6 @@ import {
  * @interface BodyDetail
  */
 export interface BodyDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -119,8 +118,7 @@ export function BodyDetailFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'operation': json['operation'],
         'status': json['status'],
@@ -144,8 +142,7 @@ export function BodyDetailToJSONTyped(value?: BodyDetail | null, ignoreDiscrimin
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'operation': value['operation'],
         'status': value['status'],

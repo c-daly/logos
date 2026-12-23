@@ -27,7 +27,6 @@ import {
  * @interface ContextDetail
  */
 export interface ContextDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -112,8 +111,7 @@ export function ContextDetailFromJSONTyped(json: any, ignoreDiscriminator: boole
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'disposition': json['disposition'],
         'generation': json['generation'] == null ? undefined : json['generation'],
@@ -136,8 +134,7 @@ export function ContextDetailToJSONTyped(value?: ContextDetail | null, ignoreDis
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'disposition': value['disposition'],
         'generation': value['generation'],

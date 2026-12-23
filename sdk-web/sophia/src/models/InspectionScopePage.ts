@@ -27,7 +27,6 @@ import {
  * @interface InspectionScopePage
  */
 export interface InspectionScopePage {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -97,8 +96,7 @@ export function InspectionScopePageFromJSONTyped(json: any, ignoreDiscriminator:
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'scopes': json['scopes'] == null ? undefined : ((json['scopes'] as Array<any>).map(InspectionScopeFromJSON)),
         'nextCursor': json['next_cursor'] == null ? undefined : json['next_cursor'],
@@ -117,8 +115,7 @@ export function InspectionScopePageToJSONTyped(value?: InspectionScopePage | nul
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'scopes': value['scopes'] == null ? undefined : ((value['scopes'] as Array<any>).map(InspectionScopeToJSON)),
         'next_cursor': value['nextCursor'],

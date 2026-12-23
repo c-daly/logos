@@ -41,7 +41,6 @@ import {
  * @interface AssociationDetail
  */
 export interface AssociationDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -186,8 +185,7 @@ export function AssociationDetailFromJSONTyped(json: any, ignoreDiscriminator: b
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'status': json['status'],
         'cues': json['cues'] == null ? undefined : ((json['cues'] as Array<any>).map(BindingReferenceFromJSON)),
@@ -220,8 +218,7 @@ export function AssociationDetailToJSONTyped(value?: AssociationDetail | null, i
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'status': value['status'],
         'cues': value['cues'] == null ? undefined : ((value['cues'] as Array<any>).map(BindingReferenceToJSON)),

@@ -78,6 +78,7 @@ class AssociationContribution(BaseModel):
         ])
 
         _dict = self.model_dump(
+            mode="json",
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
@@ -89,10 +90,6 @@ class AssociationContribution(BaseModel):
                 if _item_mentions:
                     _items.append(_item_mentions.to_dict())
             _dict['mentions'] = _items
-        # puts key-value pairs in additional_properties in the top level
-        if self.additional_properties is not None:
-            for _key, _value in self.additional_properties.items():
-                _dict[_key] = _value
 
         # set to None if text (nullable) is None
         # and model_fields_set contains the field

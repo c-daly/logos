@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface DeliveryDetail
  */
 export interface DeliveryDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -98,8 +97,7 @@ export function DeliveryDetailFromJSONTyped(json: any, ignoreDiscriminator: bool
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'status': json['status'],
         'queueEventId': json['queue_event_id'] == null ? undefined : json['queue_event_id'],
@@ -121,8 +119,7 @@ export function DeliveryDetailToJSONTyped(value?: DeliveryDetail | null, ignoreD
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'status': value['status'],
         'queue_event_id': value['queueEventId'],

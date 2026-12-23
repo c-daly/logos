@@ -43,4 +43,6 @@ generate_python "$ROOT_DIR/contracts/hermes.openapi.yaml" logos_hermes_sdk logos
 generate_typescript "$ROOT_DIR/contracts/sophia.openapi.yaml" @logos/sophia-sdk "$ROOT_DIR/sdk-web/sophia"
 generate_typescript "$ROOT_DIR/contracts/hermes.openapi.yaml" @logos/hermes-sdk "$ROOT_DIR/sdk-web/hermes"
 
+python3 "$ROOT_DIR/scripts/normalize_inspection_sdk.py"
+
 echo "SDK generation complete. Outputs in sdk/ and sdk-web/."

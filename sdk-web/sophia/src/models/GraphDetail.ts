@@ -34,7 +34,6 @@ import {
  * @interface GraphDetail
  */
 export interface GraphDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -125,8 +124,7 @@ export function GraphDetailFromJSONTyped(json: any, ignoreDiscriminator: boolean
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'operation': json['operation'],
         'nodeIds': json['node_ids'] == null ? undefined : json['node_ids'],
@@ -150,8 +148,7 @@ export function GraphDetailToJSONTyped(value?: GraphDetail | null, ignoreDiscrim
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'operation': value['operation'],
         'node_ids': value['nodeIds'],

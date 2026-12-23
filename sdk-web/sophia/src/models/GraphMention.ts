@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface GraphMention
  */
 export interface GraphMention {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -59,8 +58,7 @@ export function GraphMentionFromJSONTyped(json: any, ignoreDiscriminator: boolea
         return json;
     }
     return {
-        
-            ...json,
+
         'index': json['index'],
         'name': json['name'],
         'nodeUuid': json['node_uuid'],
@@ -77,8 +75,7 @@ export function GraphMentionToJSONTyped(value?: GraphMention | null, ignoreDiscr
     }
 
     return {
-        
-            ...value,
+
         'index': value['index'],
         'name': value['name'],
         'node_uuid': value['nodeUuid'],

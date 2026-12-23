@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface BindingReference
  */
 export interface BindingReference {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -90,8 +89,7 @@ export function BindingReferenceFromJSONTyped(json: any, ignoreDiscriminator: bo
         return json;
     }
     return {
-        
-            ...json,
+
         'bindingId': json['binding_id'],
         'nodeUuid': json['node_uuid'],
         'name': json['name'] == null ? undefined : json['name'],
@@ -113,8 +111,7 @@ export function BindingReferenceToJSONTyped(value?: BindingReference | null, ign
     }
 
     return {
-        
-            ...value,
+
         'binding_id': value['bindingId'],
         'node_uuid': value['nodeUuid'],
         'name': value['name'],

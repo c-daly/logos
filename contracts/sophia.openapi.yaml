@@ -1505,6 +1505,22 @@ components:
     InspectionReadback:
       additionalProperties: false
       description: Separate decoded retained evidence from recorded journal material.
+      else:
+        if:
+          properties:
+            source:
+              const: unavailable
+        then:
+          properties:
+            content:
+              type: 'null'
+            availability:
+              not:
+                const: available
+      if:
+        properties:
+          source:
+            const: verified_retained
       properties:
         schema_version:
           const: 1
@@ -1551,6 +1567,14 @@ components:
       - correlation
       - availability
       - source
+      then:
+        properties:
+          receipt:
+            type: object
+          availability:
+            const: available
+        required:
+        - receipt
       title: InspectionReadback
       type: object
     InspectionRecord:

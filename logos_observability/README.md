@@ -246,13 +246,18 @@ artifacts independently of the model instance and retain earlier immutable runs.
 
 The shared schema document under `contracts/schemas/cognitive-inspection.yaml`
 can validate recorded runs. The service OpenAPI files embed their generated common
-component definitions for consistent SDK generation. After editing the Foundry wire
-models, regenerate those components and the SDKs from the repository root:
+component definitions for consistent SDK generation. The generation script corrects
+serialization of closed inspection objects in both SDK languages: Python datetimes
+serialize as JSON values and TypeScript emits only the declared wire keys. Actual
+decode/encode and JSON Schema validation tests protect the resulting wire format.
+After editing the Foundry wire models, regenerate those components and the SDKs
+from the repository root:
 
 ```bash
 poetry run python -m scripts.render_cognitive_inspection_schema
 ./scripts/generate-sdks.sh
 poetry run pytest tests/unit/test_cognitive_inspection_contract.py
+bash scripts/test-inspection-sdk-roundtrip.sh
 ```
 
 ## See Also

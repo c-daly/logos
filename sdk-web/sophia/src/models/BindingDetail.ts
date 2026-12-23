@@ -27,7 +27,6 @@ import {
  * @interface BindingDetail
  */
 export interface BindingDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -88,8 +87,7 @@ export function BindingDetailFromJSONTyped(json: any, ignoreDiscriminator: boole
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'status': json['status'],
         'binding': json['binding'] == null ? undefined : BindingReferenceFromJSON(json['binding']),
@@ -108,8 +106,7 @@ export function BindingDetailToJSONTyped(value?: BindingDetail | null, ignoreDis
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'status': value['status'],
         'binding': BindingReferenceToJSON(value['binding']),

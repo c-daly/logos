@@ -34,7 +34,6 @@ import {
  * @interface CaseResult
  */
 export interface CaseResult {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -133,8 +132,7 @@ export function CaseResultFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         return json;
     }
     return {
-        
-            ...json,
+
         'caseId': json['case_id'],
         'familyId': json['family_id'],
         'capabilityId': json['capability_id'],
@@ -158,8 +156,7 @@ export function CaseResultToJSONTyped(value?: CaseResult | null, ignoreDiscrimin
     }
 
     return {
-        
-            ...value,
+
         'case_id': value['caseId'],
         'family_id': value['familyId'],
         'capability_id': value['capabilityId'],

@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface ReceiptDetail
  */
 export interface ReceiptDetail {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -116,8 +115,7 @@ export function ReceiptDetailFromJSONTyped(json: any, ignoreDiscriminator: boole
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'experienceKind': json['experience_kind'] == null ? undefined : json['experience_kind'],
         'source': json['source'] == null ? undefined : json['source'],
@@ -142,8 +140,7 @@ export function ReceiptDetailToJSONTyped(value?: ReceiptDetail | null, ignoreDis
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'experience_kind': value['experienceKind'],
         'source': value['source'],

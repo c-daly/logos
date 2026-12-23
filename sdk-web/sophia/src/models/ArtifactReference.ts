@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface ArtifactReference
  */
 export interface ArtifactReference {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -66,8 +65,7 @@ export function ArtifactReferenceFromJSONTyped(json: any, ignoreDiscriminator: b
         return json;
     }
     return {
-        
-            ...json,
+
         'id': json['id'],
         'path': json['path'],
         'sha256': json['sha256'],
@@ -85,8 +83,7 @@ export function ArtifactReferenceToJSONTyped(value?: ArtifactReference | null, i
     }
 
     return {
-        
-            ...value,
+
         'id': value['id'],
         'path': value['path'],
         'sha256': value['sha256'],

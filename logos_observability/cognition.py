@@ -323,7 +323,29 @@ class InspectionScopePage(BaseModel):
 class InspectionReadback(BaseModel):
     """Separate decoded retained evidence from recorded journal material."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        json_schema_extra={
+            "if": {"properties": {"source": {"const": "verified_retained"}}},
+            "then": {
+                "required": ["receipt"],
+                "properties": {
+                    "receipt": {"type": "object"},
+                    "availability": {"const": "available"},
+                },
+            },
+            "else": {
+                "if": {"properties": {"source": {"const": "unavailable"}}},
+                "then": {
+                    "properties": {
+                        "content": {"type": "null"},
+                        "availability": {"not": {"const": "available"}},
+                    },
+                },
+            },
+        },
+    )
 
     schema_version: Literal[1] = 1
     record_id: Identifier

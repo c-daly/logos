@@ -86,6 +86,7 @@ class GraphDetail(BaseModel):
         ])
 
         _dict = self.model_dump(
+            mode="json",
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
@@ -100,10 +101,6 @@ class GraphDetail(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of selected
         if self.selected:
             _dict['selected'] = self.selected.to_dict()
-        # puts key-value pairs in additional_properties in the top level
-        if self.additional_properties is not None:
-            for _key, _value in self.additional_properties.items():
-                _dict[_key] = _value
 
         # set to None if candidate_count (nullable) is None
         # and model_fields_set contains the field

@@ -34,7 +34,6 @@ import {
  * @interface InspectionReadback
  */
 export interface InspectionReadback {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -136,8 +135,7 @@ export function InspectionReadbackFromJSONTyped(json: any, ignoreDiscriminator: 
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'recordId': json['record_id'],
         'correlation': CognitiveCorrelationFromJSON(json['correlation']),
@@ -159,8 +157,7 @@ export function InspectionReadbackToJSONTyped(value?: InspectionReadback | null,
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'record_id': value['recordId'],
         'correlation': CognitiveCorrelationToJSON(value['correlation']),

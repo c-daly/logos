@@ -27,7 +27,6 @@ import {
  * @interface RunManifest
  */
 export interface RunManifest {
-    [key: string]: any | any;
     /**
      * 
      * @type {number}
@@ -122,8 +121,7 @@ export function RunManifestFromJSONTyped(json: any, ignoreDiscriminator: boolean
         return json;
     }
     return {
-        
-            ...json,
+
         'schemaVersion': json['schema_version'] == null ? undefined : json['schema_version'],
         'runId': json['run_id'],
         'corpusVersion': json['corpus_version'],
@@ -147,8 +145,7 @@ export function RunManifestToJSONTyped(value?: RunManifest | null, ignoreDiscrim
     }
 
     return {
-        
-            ...value,
+
         'schema_version': value['schemaVersion'],
         'run_id': value['runId'],
         'corpus_version': value['corpusVersion'],

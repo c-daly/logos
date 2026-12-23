@@ -19,7 +19,6 @@ import { mapValues } from '../runtime';
  * @interface EvidenceReference
  */
 export interface EvidenceReference {
-    [key: string]: any | any;
     /**
      * 
      * @type {string}
@@ -76,8 +75,7 @@ export function EvidenceReferenceFromJSONTyped(json: any, ignoreDiscriminator: b
         return json;
     }
     return {
-        
-            ...json,
+
         'kind': json['kind'],
         'id': json['id'],
         'lifeId': json['life_id'] == null ? undefined : json['life_id'],
@@ -97,8 +95,7 @@ export function EvidenceReferenceToJSONTyped(value?: EvidenceReference | null, i
     }
 
     return {
-        
-            ...value,
+
         'kind': value['kind'],
         'id': value['id'],
         'life_id': value['lifeId'],
