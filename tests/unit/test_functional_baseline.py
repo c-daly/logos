@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx
 import pytest
 
 from tests.e2e.functional_baseline import (
@@ -28,7 +29,10 @@ from tests.e2e.functional_baseline import (
 )
 from tests.e2e.run_functional_baseline import (
     Observation,
+    RunRecorder,
+    mark_unmeasured,
     observe_identity,
+    provider_replay,
     validate_evidence,
 )
 
@@ -234,6 +238,45 @@ def test_provider_arms_modify_only_context_and_do_not_skip_empty_history():
     assert actual["messages"][1] == original
 
 
+def test_every_no_history_provider_intervention_makes_an_independent_request(
+    monkeypatch,
+):
+    calls = []
+    endpoint = "http://127.0.0.1:1234/v1/chat/completions"
+    monkeypatch.setenv("LOGOS_E2E_PROVIDER_URL", endpoint)
+    monkeypatch.delenv("LOGOS_E2E_PROVIDER_API_KEY", raising=False)
+
+    def post(url, *, json, headers, **kwargs):
+        assert url == endpoint and not headers
+        calls.append(json)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "UNKNOWN"}}]},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(httpx, "post", post)
+    actual = {
+        "context_message": None,
+        "messages": [{"role": "user", "content": "Lethos and Sarven."}],
+        "model": "controlled-model",
+        "temperature": 0.0,
+        "max_tokens": 24,
+    }
+    for arm in ("combined", "hcg-only", "association-only", "neither"):
+        outcome = provider_replay(actual, arm)
+        assert outcome["reply"] == "UNKNOWN"
+    assert len(calls) == 4
+    assert all(
+        payload
+        == {key: value for key, value in actual.items() if key != "context_message"}
+        for payload in calls
+    )
+    monkeypatch.delenv("LOGOS_E2E_PROVIDER_URL")
+    assert provider_replay(actual, "combined")["status"] == "unmeasured"
+    assert len(calls) == 4
+
+
 def test_result_scoring_and_graph_identity_failure_are_distinct():
     accepted = _family("unique").steps[-1].expected
     ambiguous = _family("conflict").steps[-1].expected
@@ -299,3 +342,41 @@ def test_artifacts_are_immutable_and_digested(tmp_path):
     with pytest.raises(FileExistsError):
         write_json(target, {"outcome": "passed"})
     assert json.loads(target.read_text()) == {"outcome": "failed"}
+
+
+def test_partial_run_keeps_manifest_and_explicitly_unobserved_case_stages(tmp_path):
+    from tests.e2e.functional_baseline import CORPUS_PATH
+
+    identity = tmp_path / "identity.json"
+    write_json(
+        identity,
+        {
+            "revisions": {
+                "logos": "ref",
+                "sophia": "ref",
+                "hermes": "ref",
+                "apollo": "ref",
+            }
+        },
+    )
+    output = tmp_path / "run"
+    family = _family("unique")
+    recorder = RunRecorder(
+        output, CORPUS_PATH, identity, ORDINARY, uuid4(), [family.family_id]
+    )
+    step = family.steps[-1]
+    mark_unmeasured(recorder, family, step, "earlier processing failed")
+    mark_unmeasured(recorder, family, step, "same case still unavailable")
+    recorder.finish("partial")
+    result = json.loads((output / "baseline.json").read_text())
+    assert result["manifest"]["settings"]["run_status"] == "partial"
+    assert len(result["cases"]) == 9
+    assert all(case["outcome"] == "unmeasured" for case in result["cases"])
+    assert all(
+        case["reason"] == "earlier processing failed" for case in result["cases"]
+    )
+    assert {record["path"] for record in result["manifest"]["artifacts"]} == {
+        "corpus.json",
+        "identity.json",
+        "manifest-start.json",
+    }
