@@ -104,6 +104,20 @@ The offline projection command produces canonical `InspectionPage` records in `i
 
 Count unique scenario families separately from probes, interventions, receipts and provider replays. The initial ordinary corpus is a controlled association/reference qualification; it does not establish general language understanding, learned correction semantics or broad cognitive autonomy. Orthogonal source identities expose the exact-member retrieval policy under known inputs. Different corpus families use disjoint names but this attached profile shares one graph and life. Run families separately in fresh lives to test different isolation scopes. Optional provider evidence consumption is scored independently from association selection and may fail despite accurate retrieval. Existing operational regression tests still evaluate immediate successive turns, actual provider delivery, and service interruptions. Current run comparison marks incompatible corpus versions, digest or profile, reports per-case changed/unchanged/unpaired results, and preserves the actual reference and candidate records. Complete the broader resource, state, maintenance, body and held-out behavioral profiles as subsequent reference work.
 
+## Planning and state component reference
+
+The `component_baseline_corpus.json` profile supplements the connected association reference with small frozen graph-planning and CWM-A state histories. With a selected Sophia source checkout and its installed ordinary CPU interpreter, run from the Foundry repository root:
+
+```bash
+python -m tests.e2e.run_component_baseline \
+  --sophia-dir /path/to/selected/sophia \
+  --output /path/to/new-component-reference
+```
+
+The runner loads actual `Planner` and `CWMAStateService` component interfaces, captures graph actions, state envelopes/diffs, provenance, snapshots and measured component round trips, and writes the regular `BaselineRun` manifest and per-case artifacts. The frozen graph cases include a linear chain, converging prerequisites, two valid alternative achievers under reversed insertion order, a cycle and an unreachable target. The acceptable path set is separate from graph inputs. An independent topological-sort control uses the same graph. Four sequential entity operations are compared with a direct dictionary replacement/diff control. Alternative-order variants share a family and state operations share one history. A failed behavior outcome is preserved; execution errors make the reference incomplete.
+
+This profile measures selected component behavior under supplied graphs and state values. Real service persistence, physical actions, learned goal selection and validation of external observations require the corresponding connected or body profiles. Compare only with runs using the same component protocol and corpus.
+
 ## Regenerating Stack Files
 
 The stack files are generated from the shared template in `infra/test_stack/`:
