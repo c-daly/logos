@@ -6,12 +6,16 @@ on:
     paths:
       - 'contracts/**'
       - 'scripts/generate-sdks.sh'
+      - 'scripts/normalize_inspection_sdk.py'
+      - 'scripts/test-inspection-sdk-roundtrip.*'
       - 'openapitools.json'
       - '.github/workflows/sdk-regen.yml'
   pull_request:
     paths:
       - 'contracts/**'
       - 'scripts/generate-sdks.sh'
+      - 'scripts/normalize_inspection_sdk.py'
+      - 'scripts/test-inspection-sdk-roundtrip.*'
       - 'openapitools.json'
       - '.github/workflows/sdk-regen.yml'
 
@@ -37,3 +41,6 @@ jobs:
             git status --short
             exit 1
           fi
+
+      - name: Test cognitive inspection SDK round trips
+        run: bash scripts/test-inspection-sdk-roundtrip.sh
