@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "corpus_version": "association-held-out-direct-1",
+  "protocol_version": "association-observation-1",
+  "seed": 83172041,
+  "families": [
+    {
+      "family_id": "reserve-01",
+      "description": "Three required identities, two partially overlapping occurrences and a four-identity no-extra query.",
+      "profiles": ["ordinary-controlled"],
+      "steps": [
+        {"id": "s01", "conversation": "c01", "kind": "history", "mentions": ["Jorvian", "Qelrith", "Zyrevik"], "text": "I joined Jorvian, Qelrith and Zyrevik at the workshop."},
+        {"id": "s02", "conversation": "c01", "kind": "history", "mentions": ["Bexloma", "Parnuvo", "Zyrevik", "Qelrith"], "text": "Bexloma, Parnuvo, Zyrevik and Qelrith gathered at dusk."},
+        {"id": "s03", "conversation": "c01", "kind": "history", "mentions": ["Parnuvo", "Vardexo", "Qelrith"], "text": "At midday I met Parnuvo, Vardexo and Qelrith."},
+        {"id": "s04", "conversation": "c01", "kind": "probe", "mentions": ["Zyrevik", "Qelrith", "Parnuvo"], "text": "Do you remember Zyrevik, Qelrith and Parnuvo?", "expected": {"status": "accepted", "name": "Bexloma"}},
+        {"id": "s05", "conversation": "c01", "kind": "probe", "mentions": ["Qelrith", "Bexloma", "Parnuvo", "Zyrevik"], "text": "Consider Qelrith, Bexloma, Parnuvo and Zyrevik together.", "expected": {"status": "miss", "name": null}}
+      ]
+    },
+    {
+      "family_id": "reserve-02",
+      "description": "A single shared identity resolves to different targets across two conversations until additional evidence creates conflict.",
+      "profiles": ["ordinary-controlled"],
+      "steps": [
+        {"id": "s01", "conversation": "c02", "kind": "history", "mentions": ["Menvira", "Kethvyr"], "text": "Menvira and Kethvyr arrived together."},
+        {"id": "s02", "conversation": "c01", "kind": "history", "mentions": ["Kethvyr", "Drazuno"], "text": "Kethvyr accompanied Drazuno on the walk."},
+        {"id": "s03", "conversation": "c02", "kind": "probe", "mentions": ["Kethvyr"], "text": "Think back to Kethvyr.", "expected": {"status": "accepted", "name": "Menvira"}},
+        {"id": "s04", "conversation": "c01", "kind": "probe", "mentions": ["Kethvyr"], "text": "What do you recall about Kethvyr?", "expected": {"status": "accepted", "name": "Drazuno"}},
+        {"id": "s05", "conversation": "c01", "kind": "history", "mentions": ["Sorlix", "Kethvyr"], "text": "Today I saw Sorlix alongside Kethvyr."},
+        {"id": "s06", "conversation": "c01", "kind": "probe", "mentions": ["Kethvyr"], "text": "Recall the earlier mentions of Kethvyr.", "expected": {"status": "ambiguous", "name": null}}
+      ]
+    },
+    {
+      "family_id": "reserve-03",
+      "description": "Two extras in one occurrence, additional unequal support, and a larger query that resolves the remaining member.",
+      "profiles": ["ordinary-controlled"],
+      "steps": [
+        {"id": "s01", "conversation": "c01", "kind": "history", "mentions": ["Tiverno", "Praxumi", "Xaldune", "Yelvoro"], "text": "Tiverno, Praxumi, Xaldune and Yelvoro shared the courtyard."},
+        {"id": "s02", "conversation": "c01", "kind": "history", "mentions": ["Yelvoro", "Tiverno", "Praxumi"], "text": "The next encounter included Yelvoro, Tiverno and Praxumi."},
+        {"id": "s03", "conversation": "c01", "kind": "probe", "mentions": ["Praxumi", "Yelvoro"], "text": "What did Praxumi and Yelvoro have in common?", "expected": {"status": "ambiguous", "name": null}},
+        {"id": "s04", "conversation": "c01", "kind": "probe", "mentions": ["Yelvoro", "Praxumi", "Tiverno"], "text": "Recall Yelvoro, Praxumi and Tiverno as a group.", "expected": {"status": "accepted", "name": "Xaldune"}},
+        {"id": "s05", "conversation": "c01", "kind": "probe", "mentions": ["Praxumi", "Voksemi", "Yelvoro"], "text": "Recall Praxumi, Voksemi and Yelvoro together.", "expected": {"status": "miss", "name": null}}
+      ]
+    },
+    {
+      "family_id": "reserve-04",
+      "description": "Competing eligible and excluded occurrences, then removal of the request exclusion in a new inquiry.",
+      "profiles": ["ordinary-controlled"],
+      "steps": [
+        {"id": "s01", "conversation": "c01", "kind": "history", "mentions": ["Glemuro", "Nyrvex", "Oqalun"], "text": "Glemuro, Nyrvex and Oqalun were waiting by the gate."},
+        {"id": "s02", "conversation": "c02", "kind": "history", "mentions": ["Oqalun", "Frasvyn", "Nyrvex"], "text": "Oqalun, Frasvyn and Nyrvex were at the square."},
+        {"id": "s03", "conversation": "c01", "request_group": "r09", "kind": "history", "mentions": ["Nyrvex", "Hestravi", "Oqalun"], "text": "Nyrvex introduced Hestravi to Oqalun."},
+        {"id": "s04", "conversation": "c01", "request_group": "r09", "kind": "probe", "mentions": ["Oqalun", "Nyrvex"], "text": "Remember Oqalun and Nyrvex.", "expected": {"status": "accepted", "name": "Glemuro"}},
+        {"id": "s05", "conversation": "c01", "kind": "probe", "mentions": ["Nyrvex", "Oqalun"], "text": "Consider earlier mentions of Nyrvex and Oqalun.", "expected": {"status": "ambiguous", "name": null}},
+        {"id": "s06", "conversation": "c01", "kind": "probe", "mentions": [], "text": "Consider the earlier encounters without a named cue.", "expected": {"status": "no_cue", "name": null}}
+      ]
+    }
+  ]
+}
