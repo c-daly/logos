@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from typing import Any
 from uuid import uuid4
 
 import httpx
 import pytest
 
+from tests.e2e.cognitive_loop_support import Occurrence
 from tests.e2e.functional_baseline import (
     ASSOCIATION_HEADING,
     ORDINARY,
@@ -101,7 +104,16 @@ def test_controlled_source_contains_only_current_cue_and_stable_embeddings():
 
 
 def _reference(name):
-    return {"binding_id": name, "node_uuid": f"node-{name}", "name": name}
+    return {
+        "binding_id": name,
+        "node_uuid": f"node-{name}",
+        "name": name,
+        "node_type": "test",
+        "meaning_digest": f"meaning:{name}",
+        "representation": "hcg-opaque-phasor-v1",
+        "vector_digest": f"vector:{name}",
+        "established_event_id": f"established:{name}",
+    }
 
 
 def _event(sequence, event_id, request, conversation, role, content, related=()):
@@ -163,7 +175,7 @@ def test_observed_lookup_filters_self_future_other_conversation_and_missing_cue(
     assert result["decisions"]["lexical"]["status"] == "ambiguous"
 
 
-def test_attachment_validator_detects_wrong_digest_and_wrong_conversation():
+def test_attachment_validator_detects_missing_cues_wrong_digest_and_wrong_conversation():
     earlier = _event(
         1,
         "p1",
@@ -204,6 +216,24 @@ def test_attachment_validator_detects_wrong_digest_and_wrong_conversation():
         )
         == []
     )
+    original_bindings = source.experience["content"]["bindings"]
+    # A source can still contain the reported extra, match the receipt identity,
+    # and carry the right contribution text while lacking exact cue evidence.
+    for invalid_bindings in (
+        [_reference("a"), _reference("x")],
+        [_reference("a"), {**_reference("b"), "binding_id": "other"}, _reference("x")],
+        [
+            _reference("a"),
+            {**_reference("b"), "vector_digest": "other"},
+            _reference("x"),
+        ],
+    ):
+        source.experience["content"]["bindings"] = invalid_bindings
+        errors = validate_evidence(decision, observation, [earlier, source])
+        assert "missing required graph cues for ann1" in errors
+        assert "accepted association without eligible supporting evidence" in errors
+        assert "duplicate evidence identity" not in errors
+    source.experience["content"]["bindings"] = original_bindings
     decision["evidence"][0]["whole_digest"] = "wrong"
     assert "whole_digest mismatch for ann1" in validate_evidence(
         decision, observation, [earlier, source]
@@ -383,11 +413,15 @@ def test_partial_run_keeps_manifest_and_explicitly_unobserved_case_stages(tmp_pa
     }
 
 
-def test_inspection_projection_preserves_source_and_missing_instrumentation(tmp_path):
+@pytest.mark.parametrize("followup", [False, True])
+def test_inspection_projection_preserves_source_and_missing_instrumentation(
+    tmp_path, followup
+):
     root = tmp_path / "source"
     root.mkdir()
-    record = {
+    record: dict[str, Any] = {
         "sequence": 4,
+        "wire": "retained-wire",
         "experience": {
             "life_id": "life",
             "conversation_id": "conversation",
@@ -420,12 +454,19 @@ def test_inspection_projection_preserves_source_and_missing_instrumentation(tmp_
             "time_digest": "time",
         },
     }
+    occurrence = Occurrence(**record)
+    observed = asdict(
+        Observation(occurrence, occurrence, occurrence, (occurrence,), [], [])
+    )
+    case_path = f"cases/family/probe{'-followup' if followup else ''}.json"
     artifacts = {
         "corpus.json": {
             "families": [{"family_id": "family", "steps": [{"id": "probe"}]}]
         },
         "checkpoint-validation.json": {"status": "unmeasured"},
-        "cases/family/probe-followup.json": {"actual": {"events": [record]}},
+        # Matches run_family: follow-ups are written asdict(observation) at
+        # the top level; original turns wrap that same dictionary in actual.
+        case_path: observed if followup else {"actual": observed},
         "final-journal.json": {"sequence": 4, "occurrences": [record]},
     }
     refs = []
@@ -449,6 +490,8 @@ def test_inspection_projection_preserves_source_and_missing_instrumentation(tmp_
     [readback] = json.loads((output / "readbacks.json").read_text())
     assert readback["source"] == "journal"
     assert readback["record_id"] == "query:receipt"
-    (root / "cases/family/probe-followup.json").write_text("{}")
+    provenance = json.loads((output / "inspection-provenance.json").read_text())
+    assert provenance["source_cases"] == [artifact_reference(root, root / case_path)]
+    (root / case_path).write_text("{}")
     with pytest.raises(ValueError, match="artifact digest changed"):
         project(baseline, tmp_path / "tampered")

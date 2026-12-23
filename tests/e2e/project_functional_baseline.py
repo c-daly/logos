@@ -280,6 +280,7 @@ def project(baseline: Path, output: Path) -> tuple[int, int]:
         events = (
             case.get("actual", {}).get("events")
             or case.get("actual_turn", {}).get("events")
+            or case.get("events")
             or case.get("events_since_step", [])
         )
         if not events:

@@ -224,7 +224,8 @@ def validate_evidence(
     retained = {event.experience["event_id"]: event for event in events}
     proposal, annotation = observation.proposal, observation.annotation
     eligible = {}
-    if result.get("cues") != annotation.experience["content"]["bindings"]:
+    required = annotation.experience["content"]["bindings"]
+    if result.get("cues") != required:
         errors.append("query cues disagree with retained graph bindings")
     for item in result["evidence"]:
         event = retained.get(item["event_id"])
@@ -239,6 +240,12 @@ def validate_evidence(
             or event.experience["role"] != "graph_bound_annotation"
         ):
             errors.append(f"out-of-scope evidence {item['event_id']}")
+            continue
+        # Production validates full immutable GraphBindingRef identity, so a
+        # matching label or node UUID alone cannot establish an exact cue.
+        if not all(cue in event.experience["content"]["bindings"] for cue in required):
+            errors.append(f"missing required graph cues for {item['event_id']}")
+            continue
         source_id = event.experience["content"]["proposal_event_id"]
         if (
             item.get("proposal_event_id") != source_id
@@ -249,7 +256,9 @@ def validate_evidence(
             if item[key] != event.receipt[key]:
                 errors.append(f"{key} mismatch for {item['event_id']}")
         eligible[item["event_id"]] = event
-    if len(eligible) != len(result["evidence"]):
+    if len({item["event_id"] for item in result["evidence"]}) != len(
+        result["evidence"]
+    ):
         errors.append("duplicate evidence identity")
     if result["matched_count"] < len(eligible):
         errors.append("eligible count exceeds recalled count")
