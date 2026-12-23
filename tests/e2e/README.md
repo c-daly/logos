@@ -52,6 +52,51 @@ The ordinary profile exercises the actual echo provider, correlated experience d
 
 Set `LOGOS_E2E_ML=1` only for a separately prepared profile with genuine extraction, embeddings and a configured model. Set `LOGOS_E2E_LLM_PROVIDER` and `LOGOS_E2E_LLM_MODEL`; the paired provider control uses `LOGOS_E2E_PROVIDER_URL` and, where required, `LOGOS_E2E_PROVIDER_API_KEY`. The optional check decodes an actual published Cliste checkpoint, so run with a compatible installed Cliste test interpreter and a checkpoint interval that permits publication during the scenario (for example, 32 experiences). The base profile does not import those optional test libraries. The tests report actual reply outcomes and matched controls separately from structural delivery.
 
+## Functional baseline and comparison
+
+The first behavioral corpus for [Foundry #578](https://github.com/c-daly/logos/issues/578) lives in `functional_baseline_corpus.json`. It contains twelve independent fictional conversation families with sixteen probes: unique and repeated associations, conflicts with unequal support, missing and near-match evidence, reversed cue order, changed cues, swapped conversation histories, a correction, an extra-free result, same-request exclusion and multiple distinct extra members. Each scenario specifies the earlier exposures, query and frozen expected outcome. A correction case records the corrected proposition separately from the current shared-mention policy's expected abstention.
+
+Two profile entry points are available.
+
+| Profile | Scope |
+| --- | --- |
+| `ordinary-controlled` | Direct Sophia development endpoint, synthetic orthogonal embeddings with a frozen role-independent axis assignment, real HCG graph resolution and Cliste admission/association. Each probe has independent set, first/last, frequency and lexical comparators over actual earlier records. This profile controls extraction and supplies no language interpretation result. |
+| `optional-connected-model` | Real Hermes/Apollo turns and model extraction with the same corpus where applicable. Observe an acknowledged history, a cue, and the subsequent turn consuming its produced context (a deliberately synchronized protocol). Actual provider messages, context generation and reply are retained. Independently replay combined, HCG-only, association-only and neither context arms through the explicitly configured provider endpoint, preserving other prepared messages and generation settings. Record non-neutral acknowledgments, existing answer exposure and errors. |
+
+The attached runner requires `LOGOS_E2E_CLISTE=1` and both verified disposable-store markers described above. It additionally requires a fresh, quiescent Sophia life with sequence zero, so keep ordinary connected regression tests in a separate trial. It uses the supplied service and store endpoints and never starts, seeds or stops them itself. Use the supported isolated stack selection tools for its lifecycle.
+
+From repository root:
+
+```bash
+# Freeze an inspectable corpus copy without driving the services.
+poetry run python -m tests.e2e.run_functional_baseline freeze --output /tmp/reference-corpus.json
+
+# Exercise only a fresh, explicitly marked ordinary CPU stack, with
+# SOPHIA_ENABLE_DEV_ENDPOINTS=1 configured on both service and test process.
+poetry run python -m tests.e2e.run_functional_baseline run \
+  --profile ordinary-controlled \
+  --corpus /tmp/reference-corpus.json \
+  --identity /path/to/verified-preparation.json \
+  --output /path/to/new-reference-run
+
+# Select one family for a separate disposable life if needed.
+# Add --family swapped (repeatable).
+
+# Pair two recorded results without invoking any services.
+poetry run python -m tests.e2e.run_functional_baseline compare \
+  --reference /path/to/new-reference-run/baseline.json \
+  --candidate /path/to/new-candidate-run/baseline.json \
+  --output /path/to/new-comparison.json
+```
+
+The identity manifest must describe the actual prepared service revisions (a qualification receipt's `service_sources.*.commit` or a `revisions` mapping with logos, sophia, hermes and apollo). It is preserved as supplied evidence. Separately verify real image/package/model identities during preparation. The runner also records its own source digests, commit and working-tree status and the actual test interpreter distributions. Supply the verified ordinary or separately prepared model profile. Explicitly enable `LOGOS_E2E_ML=1`, configure provider/model and set `LOGOS_E2E_PROVIDER_URL` to enable actual provider replays for the optional profile. The runner requires explicit provider/model, never launches an optional model, and marks replay outcomes unmeasured when no endpoint is supplied.
+
+For independent full retained-vector readback, add `--verify-checkpoint` with a compatible CPU Cliste test interpreter and a disposable Sophia checkpoint interval that publishes the final sequence (the direct profile has four journal receipts per proposal, so interval 4 is suitable). Checkpoint verification independently reads the published manifest and chunks, decodes each recorded event and checks exact member/whole/time digests and binding bytes. Keep the final shutdown readback and cleanup evidence from the stack's lifecycle verifier as separate artifacts.
+
+Each output directory has the immutable supplied corpus/identity, starting and completed manifests, `baseline.json` (versioned run and case records), detailed `cases/<family>/<step>.json` with actual events, receipts and prepared inputs, final journal and checkpoint validation records and `report.md`. Outputs are created with exclusive writes. A partially observed case is preserved, and subsequent unmeasured stages remain explicit. Behavioral misses and wrong outcomes are recorded as findings. Unresolved delivery or evidence-integrity failure makes the runner exit nonzero after capturing available artifacts.
+
+Count unique scenario families separately from probes, interventions, receipts and provider replays. The initial ordinary corpus is a controlled association/reference qualification; it does not establish general language understanding, learned correction semantics or broad cognitive autonomy. Orthogonal source identities expose the exact-member retrieval policy under known inputs. Different corpus families use disjoint names but this attached profile shares one graph and life. Run families separately in fresh lives to test different isolation scopes. Optional provider evidence consumption is scored independently from association selection and may fail despite accurate retrieval. Existing operational regression tests still evaluate immediate successive turns, actual provider delivery, and service interruptions. Current run comparison marks incompatible corpus versions, digest or profile, reports per-case changed/unchanged/unpaired results, and preserves the actual reference and candidate records. Complete the broader resource, state, maintenance, body and held-out behavioral profiles as subsequent reference work.
+
 ## Regenerating Stack Files
 
 The stack files are generated from the shared template in `infra/test_stack/`:
