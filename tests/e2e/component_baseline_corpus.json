@@ -1,0 +1,247 @@
+{
+    "corpus_version": "state-planning-2",
+    "protocol_version": "component-2",
+    "planning": [
+        {
+            "id": "linear",
+            "family": "linear",
+            "actions": [
+                "prepare",
+                "move",
+                "finish"
+            ],
+            "enables": [
+                [
+                    "prepare",
+                    "move"
+                ],
+                [
+                    "move",
+                    "finish"
+                ]
+            ],
+            "achieves": [
+                "finish"
+            ],
+            "expected_paths": [
+                [
+                    "prepare",
+                    "move",
+                    "finish"
+                ]
+            ]
+        },
+        {
+            "id": "diamond",
+            "family": "diamond",
+            "actions": [
+                "start",
+                "left",
+                "right",
+                "finish"
+            ],
+            "enables": [
+                [
+                    "start",
+                    "left"
+                ],
+                [
+                    "start",
+                    "right"
+                ],
+                [
+                    "left",
+                    "finish"
+                ],
+                [
+                    "right",
+                    "finish"
+                ]
+            ],
+            "achieves": [
+                "finish"
+            ],
+            "expected_paths": [
+                [
+                    "start",
+                    "left",
+                    "right",
+                    "finish"
+                ],
+                [
+                    "start",
+                    "right",
+                    "left",
+                    "finish"
+                ]
+            ]
+        },
+        {
+            "id": "alternative-first",
+            "family": "alternatives",
+            "actions": [
+                "first",
+                "second"
+            ],
+            "enables": [],
+            "achieves": [
+                "first",
+                "second"
+            ],
+            "expected_paths": [
+                [
+                    "first"
+                ],
+                [
+                    "second"
+                ]
+            ]
+        },
+        {
+            "id": "alternative-reversed",
+            "family": "alternatives",
+            "actions": [
+                "second",
+                "first"
+            ],
+            "enables": [],
+            "achieves": [
+                "first",
+                "second"
+            ],
+            "expected_paths": [
+                [
+                    "first"
+                ],
+                [
+                    "second"
+                ]
+            ]
+        },
+        {
+            "id": "cycle",
+            "family": "cycle",
+            "actions": [
+                "left",
+                "right"
+            ],
+            "enables": [
+                [
+                    "left",
+                    "right"
+                ],
+                [
+                    "right",
+                    "left"
+                ]
+            ],
+            "achieves": [
+                "left"
+            ],
+            "expected_paths": [
+                []
+            ]
+        },
+        {
+            "id": "unreachable",
+            "family": "unreachable",
+            "actions": [
+                "prepare"
+            ],
+            "enables": [],
+            "achieves": [],
+            "expected_paths": [
+                []
+            ]
+        }
+    ],
+    "state": [
+        {
+            "id": "create",
+            "operation": "update",
+            "properties": {
+                "location": "table",
+                "temperature": 20
+            },
+            "expected": {
+                "operation": "create",
+                "before": null,
+                "after": {
+                    "location": "table",
+                    "temperature": 20
+                },
+                "changed_properties": [
+                    "location",
+                    "temperature"
+                ],
+                "snapshot": {
+                    "entity:sample": {
+                        "location": "table",
+                        "temperature": 20
+                    }
+                }
+            }
+        },
+        {
+            "id": "change",
+            "operation": "update",
+            "properties": {
+                "location": "bin"
+            },
+            "expected": {
+                "operation": "update",
+                "before": {
+                    "location": "table",
+                    "temperature": 20
+                },
+                "after": {
+                    "location": "bin"
+                },
+                "changed_properties": [
+                    "location",
+                    "temperature"
+                ],
+                "snapshot": {
+                    "entity:sample": {
+                        "location": "bin"
+                    }
+                }
+            }
+        },
+        {
+            "id": "repeat",
+            "operation": "update",
+            "properties": {
+                "location": "bin"
+            },
+            "expected": {
+                "operation": "update",
+                "before": {
+                    "location": "bin"
+                },
+                "after": {
+                    "location": "bin"
+                },
+                "changed_properties": [],
+                "snapshot": {
+                    "entity:sample": {
+                        "location": "bin"
+                    }
+                }
+            }
+        },
+        {
+            "id": "delete",
+            "operation": "delete",
+            "expected": {
+                "operation": "delete",
+                "before": {
+                    "location": "bin"
+                },
+                "after": null,
+                "changed_properties": null,
+                "snapshot": {}
+            }
+        }
+    ]
+}
