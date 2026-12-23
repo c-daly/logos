@@ -102,7 +102,7 @@ class RssSampler:
         self.stop.set()
         self.thread.join()
         self.sample()
-        peaks = {}
+        peaks: dict[str, int] = {}
         for item in self.samples:
             stage = item["stage"]
             peaks[stage] = max(peaks.get(stage, 0), item["rss_bytes"])
@@ -384,7 +384,7 @@ def observe_recall(
     # Predetermined alternating order. "First use" means first query of the
     # cue on this owner; miss first use follows the positive query. No OS or DB
     # cache flush, nor claim of an independently cold hardware cache.
-    result = {"positive": [], "miss": []}
+    result: dict[str, list[dict]] = {"positive": [], "miss": []}
     target_id = fixture["events"][fixture["positive_index"]]["event_id"]
     positive = {target_id: expected[target_id]}
     for repeat in range(QUERY_REPETITIONS):
@@ -774,7 +774,7 @@ def summarize_size(root: Path, size: int) -> list[dict]:
         ]
 
     admission = live.get("admissions", [])
-    values = []
+    values: list[dict | None] = []
     for metric in ("admission_ms", "encode_ms", "append_ms", "complete_ms"):
         values.extend(
             distribution(
