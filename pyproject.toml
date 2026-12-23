@@ -52,6 +52,8 @@ opentelemetry-sdk = "^1.20.0"
 opentelemetry-instrumentation-fastapi = "^0.41b0"
 opentelemetry-exporter-otlp-proto-grpc = "^1.20.0"
 opentelemetry-instrumentation-httpx = "^0.41b0"
+# Instrumentation 0.41b0 imports pkg_resources, removed in setuptools 82.
+setuptools = "<82"
 redis = ">=5.0.0"
 
 # Test utilities are available but optional (dev/test only)

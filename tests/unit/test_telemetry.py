@@ -55,6 +55,15 @@ def test_effective_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     assert OtelConfig.from_environment(env).sdk_disabled
 
 
+def test_locked_http_instrumentors_import() -> None:
+    """Service instrumentation must load with the installed Foundry dependencies."""
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+    from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+
+    assert callable(FastAPIInstrumentor.instrument_app)
+    assert callable(HTTPXClientInstrumentor.instrument)
+
+
 @pytest.mark.parametrize(
     "settings",
     [
