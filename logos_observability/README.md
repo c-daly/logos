@@ -207,6 +207,54 @@ For distributed tracing with Grafana/Tempo:
 
 See the [logos-otel README](https://github.com/c-daly/logos-otel) for complete documentation.
 
+## Cognitive inspection and baseline wire models
+
+`logos_observability.cognition` contains versioned evidence, correlation, inspection
+and baseline-artifact models for producer-owned diagnostic interfaces. Services
+project actual processing records through those models; tracing and exporting remain
+operational concerns. Reference an observed occurrence, decision or graph identity
+directly, include the producer's actual outcome, and report unavailable or partially
+instrumented evidence explicitly. A missing measurement is `null`, whereas a
+measured zero is `0`. Context generation remains an opaque string. Source occurrence
+and production time have separate fields from the time a processing stage was
+observed; a producer records only stamps it actually has.
+
+The additive Sophia and Hermes inspection contracts are read-only and authenticated.
+
+| Operation | Sophia | Hermes |
+| --- | --- | --- |
+| `GET /diagnostics/cognition/scopes` | Life, conversation or request scope listing | |
+| `GET /diagnostics/cognition/timeline` | Observed processing and retained evidence | Observed producer and delivery evidence |
+| `GET /diagnostics/cognition/events/{record_id}` | Selected source record | Selected source record |
+| `GET /diagnostics/cognition/events/{record_id}/readback` | Selected retained material and verification source | |
+
+A timeline cursor continues the same bounded snapshot and filters. The caller can
+start a fresh life-sequence snapshot using `after_sequence` after completing the
+previous page sequence. `high_watermark` reports the captured bound even when a
+filter yields no records. Producers without life-sequence capture leave the
+watermark absent. Verify that a readback explicitly reports `verified_retained`
+before claiming direct retained-material verification. `journal` identifies
+recorded journal content. Shared evidence references link owner records without
+implying that evidence participated in a later decision. Inspection supports
+authorized details; raw provider input and decoded material must stay out of
+operational spans and metrics.
+
+`BaselineRun` combines a reproducible run manifest with per-case results and stable
+capability, family and intervention identities. Actual results, failures, omissions,
+measurements and artifact digests remain attributable and comparable. Persist run
+artifacts independently of the model instance and retain earlier immutable runs.
+
+The shared schema document under `contracts/schemas/cognitive-inspection.yaml`
+can validate recorded runs. The service OpenAPI files embed their generated common
+component definitions for consistent SDK generation. After editing the Foundry wire
+models, regenerate those components and the SDKs from the repository root:
+
+```bash
+poetry run python -m scripts.render_cognitive_inspection_schema
+./scripts/generate-sdks.sh
+poetry run pytest tests/unit/test_cognitive_inspection_contract.py
+```
+
 ## See Also
 
 - `docs/operations/PHASE2_VERIFY.md` - P2-M4 verification checklist
