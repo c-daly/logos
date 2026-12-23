@@ -39,6 +39,29 @@ PHASES = (
     ("readback-restored", "memory.resource.readback", "restored-all"),
 )
 
+RUNTIME_PACKAGES = ("cliste-core", "cliste-codecs", "logos-foundry", "torch")
+
+
+def expected_runtime_versions(identity: dict[str, Any]) -> dict[str, str]:
+    """Extract the exact package identities supplied for this run."""
+    runtime = identity.get("cpu_runtime")
+    installed = runtime.get("installed_metadata") if isinstance(runtime, dict) else None
+    if not isinstance(installed, dict) or any(
+        not isinstance(installed.get(name), str) or not installed[name]
+        for name in RUNTIME_PACKAGES
+    ):
+        raise ValueError(
+            "Run identity must declare the exact installed CPU package versions"
+        )
+    return {name: installed[name] for name in RUNTIME_PACKAGES}
+
+
+def verify_runtime_versions(expected: dict[str, str], actual: dict[str, str]) -> None:
+    if expected != actual:
+        raise RuntimeError(
+            f"Installed CPU package versions differ from run identity: {actual!r}"
+        )
+
 
 def stable_id(label: str) -> str:
     return str(uuid5(NAMESPACE_URL, f"logos:{FIXTURE_VERSION}:{label}"))

@@ -31,14 +31,17 @@ from tests.e2e.memory_resource_baseline import (
     PROFILE,
     PROTOCOL_VERSION,
     QUERY_REPETITIONS,
+    RUNTIME_PACKAGES,
     WIDTH,
     case_expected,
     case_id,
     describe,
+    expected_runtime_versions,
     file_sha256,
     life_id,
     make_fixture,
     validate_fixture,
+    verify_runtime_versions,
     write_json,
 )
 
@@ -151,7 +154,7 @@ def open_driver(uri: str, user: str, database: str, marker: str) -> Any:
     return driver
 
 
-def runtime_identity() -> dict[str, Any]:
+def runtime_identity(expected: dict[str, str]) -> dict[str, Any]:
     import importlib.metadata
     from pathlib import Path
 
@@ -164,19 +167,15 @@ def runtime_identity() -> dict[str, Any]:
     if (
         actual_width != WIDTH
         or torch.version.cuda is not None
-        or torch.__version__ != "2.8.0+cpu"
+        or torch.version.hip is not None
     ):
         raise RuntimeError(
-            "Resource baseline requires fixed-width Sophia and CPU Torch 2.8.0"
+            "Resource baseline requires fixed-width Sophia and CPU Torch"
         )
-    distributions = {
-        name: importlib.metadata.distribution(name)
-        for name in ("cliste-core", "cliste-codecs")
-    }
-    if any(dist.version != "0.3.0" for dist in distributions.values()):
-        raise RuntimeError(
-            "Resource baseline requires released Cliste 0.3.0 core and codecs"
-        )
+    versions = {name: importlib.metadata.version(name) for name in RUNTIME_PACKAGES}
+    verify_runtime_versions(expected, versions)
+    if torch.__version__ != versions["torch"]:
+        raise RuntimeError("Imported Torch differs from its installed package identity")
     return {
         "python": sys.version,
         "platform": platform.platform(),
@@ -184,7 +183,8 @@ def runtime_identity() -> dict[str, Any]:
         "torch_cuda": torch.version.cuda,
         "torch_threads": torch.get_num_threads(),
         "torch_interop_threads": torch.get_num_interop_threads(),
-        "installed_foundry_version": importlib.metadata.version("logos-foundry"),
+        "installed_foundry_version": versions["logos-foundry"],
+        "installed_metadata": versions,
         "sophia_memory_file": str(
             Path(sophia.cognition.continuing_memory.__file__).resolve()
         ),
@@ -193,7 +193,9 @@ def runtime_identity() -> dict[str, Any]:
         ),
         "cliste_core_file": str(Path(cliste.core.__file__).resolve()),
         "cliste_codecs_file": str(Path(cliste.codecs.text.__file__).resolve()),
-        "cliste_versions": {name: dist.version for name, dist in distributions.items()},
+        "cliste_versions": {
+            name: versions[name] for name in ("cliste-core", "cliste-codecs")
+        },
     }
 
 
@@ -551,12 +553,13 @@ def worker(args: argparse.Namespace) -> int:
     fixture = json.loads((args.output / "fixture.json").read_text())
     bank = (args.output / "cues.bin").read_bytes()
     validate_fixture(fixture, bank)
+    identity = json.loads((args.output / "identity.json").read_text())
     destination = args.output / f"prefix-{args.size:03d}" / f"{args.phase}.json"
     report: dict[str, Any] = {
         "phase": args.phase,
         "size": args.size,
         "life_id": life_id(args.run_id, args.size),
-        "runtime": runtime_identity(),
+        "runtime": runtime_identity(expected_runtime_versions(identity)),
         "started_at": datetime.now(UTC).isoformat(),
         "admissions": [],
     }
@@ -700,6 +703,41 @@ def reference(path: Path, root: Path) -> dict:
     }
 
 
+def harness_identity() -> dict[str, Any]:
+    """Capture running source hashes, plus Git metadata when in a checkout."""
+    runner = Path(__file__).resolve()
+    fixture = runner.with_name("memory_resource_baseline.py")
+    root = runner.parents[2]
+    commit: str | None = None
+    dirty: bool | None = None
+    try:
+        checkout = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=root,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if Path(checkout).resolve() == root:
+            commit = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=root, text=True
+            ).strip()
+            dirty = bool(
+                subprocess.check_output(
+                    ["git", "status", "--porcelain"], cwd=root
+                ).strip()
+            )
+    except (OSError, subprocess.CalledProcessError):
+        commit, dirty = None, None
+    return {
+        "harness_commit": commit,
+        "harness_dirty": dirty,
+        "harness_source_sha256": {
+            path.relative_to(root).as_posix(): file_sha256(path)
+            for path in (runner, fixture)
+        },
+    }
+
+
 def summarize_size(root: Path, size: int) -> list[dict]:
     directory = root / f"prefix-{size:03d}"
     live_path = directory / "admit.json"
@@ -721,19 +759,32 @@ def summarize_size(root: Path, size: int) -> list[dict]:
         _, capability, intervention = next(
             entry for entry in PHASES if entry[0] == phase
         )
-        if valid is True:
+        exit_path = path.with_name(path.stem + "-exit.json")
+        worker_exit = json.loads(exit_path.read_text()) if exit_path.exists() else {}
+        if report.get("status") in ("error", "integrity_violation"):
+            outcome = report["status"]
+            reason = report.get("error")
+        elif worker_exit and (
+            worker_exit.get("exit_code") != 0
+            or worker_exit.get("resource_or_time_limit_stop")
+        ):
+            outcome = "error"
+            reason = f"Worker exited with code {worker_exit.get('exit_code')}."
+        elif report.get("status") != "complete" or not worker_exit:
+            outcome = "unmeasured"
+            reason = "Condition did not complete; inspect the run disposition and worker log."
+        elif valid is True:
             outcome = "abstained" if miss else "passed"
             reason = None
         elif valid is False:
             outcome = "failed"
             reason = "Measured outcome disagreed with its fixed fixture or receipt."
-        elif report.get("status") in ("error", "integrity_violation"):
-            outcome = report["status"]
-            reason = report.get("error")
         else:
             outcome = "unmeasured"
             reason = "Condition did not complete; inspect the run disposition and worker log."
         evidence = [reference(path, root)] if path.exists() else []
+        if exit_path.exists():
+            evidence.append(reference(exit_path, root))
         log = path.with_suffix(".log")
         if log.exists():
             evidence.append(reference(log, root))
@@ -914,6 +965,21 @@ def summarize_size(root: Path, size: int) -> list[dict]:
     return sorted(rows, key=lambda row: ordered[row["case_id"].split(".", 2)[-1]])
 
 
+def run_completed(sizes: tuple[int, ...], exits: list[dict], cases: list[dict]) -> bool:
+    expected = {(size, phase) for size in sizes for phase in ("admit", "restore")}
+    successful = {
+        (entry["size"], entry["phase"])
+        for entry in exits
+        if entry["exit_code"] == 0 and not entry["resource_or_time_limit_stop"]
+    }
+    return (
+        len(exits) == len(expected)
+        and successful == expected
+        and len(cases) == len(sizes) * len(PHASES)
+        and all(row["outcome"] in ("passed", "abstained") for row in cases)
+    )
+
+
 WORKER_BOOT = """
 import json,runpy,sys
 sys.path[:]=json.loads(sys.argv[1])
@@ -1066,8 +1132,9 @@ def run(args: argparse.Namespace) -> int:
     ):
         raise ValueError("Use a sorted distinct subset of the frozen prefix sizes")
     args.run_id = args.run_id or str(uuid4())
-    args.output.mkdir(parents=True)
     identity = json.loads(args.identity.read_text())
+    versions = expected_runtime_versions(identity)
+    args.output.mkdir(parents=True)
     write_json(args.output / "identity.json", identity)
     fixture, bank = make_fixture()
     write_json(args.output / "fixture.json", fixture)
@@ -1085,11 +1152,14 @@ def run(args: argparse.Namespace) -> int:
         "timing_scope": "wall clock around actual released owner calls, database fencing and decoded results; first-use per cue, no machine/DB cache flushing",
         "rss_scope": "fresh Python worker only, Linux VmRSS samples every 50 ms plus boundary samples and lifetime max RSS; excludes database and controller",
         "storage_scope": "logical serialized payload bytes verified against actual Neo4j manifests and chunks; physical store usage unmeasured",
-        "device": "CPU, Torch 2.8.0+cpu, 1 intra/inter-op thread",
+        "device": "CPU, 1 intra/inter-op thread",
+        "runtime_packages": versions,
         "environment": platform.platform(),
         "load_context": args.load_context,
         "start_available_mib": mem_available_mib(),
         "worker_timeout_seconds": args.worker_timeout,
+        "identity_provenance": "supplied preparation manifest",
+        **harness_identity(),
     }
     write_json(
         args.output / "protocol.json",
@@ -1136,7 +1206,7 @@ def run(args: argparse.Namespace) -> int:
     finally:
         write_json(args.output / "worker-exits.json", exits)
         cases = [case for size in sizes for case in summarize_size(args.output, size)]
-        complete = all(row["outcome"] in ("passed", "abstained") for row in cases)
+        complete = run_completed(sizes, exits, cases)
         settings["run_status"] = "complete" if complete else "partial_or_failed"
         settings["end_available_mib"] = mem_available_mib()
         artifacts = [
@@ -1193,7 +1263,12 @@ def main() -> int:
         p.add_argument("--database", default="neo4j")
         p.add_argument("--marker", required=True)
         if name == "run":
-            p.add_argument("--identity", type=Path, required=True)
+            p.add_argument(
+                "--identity",
+                type=Path,
+                required=True,
+                help="Run identity JSON with revisions and cpu_runtime.installed_metadata for Cliste, Foundry and Torch.",
+            )
             p.add_argument("--sizes", type=int, nargs="+", default=list(PREFIX_SIZES))
             p.add_argument("--worker-timeout", type=int, default=600)
             p.add_argument(
