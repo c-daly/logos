@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4, uuid5
 
@@ -258,7 +259,7 @@ def validate_evidence(
         source = (
             eligible.get(contribution["annotation_event_id"]) if contribution else None
         )
-        if source is None or selected is None:
+        if source is None or selected is None or contribution is None:
             errors.append("accepted association without eligible supporting evidence")
         else:
             original = retained.get(source.experience["content"]["proposal_event_id"])
@@ -390,6 +391,8 @@ class RunRecorder:
             with destination.open("xb") as writer:
                 writer.write(source.read_bytes())
             self.artifacts.append(artifact_reference(self.root, destination))
+        commit: str | None
+        dirty: bool | None
         try:
             commit = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],
@@ -404,13 +407,13 @@ class RunRecorder:
             )
         except (OSError, subprocess.CalledProcessError):
             commit, dirty = None, None
-        harness_packages = {}
+        harness_packages: dict[str, str | None] = {}
         for name in ("logos-foundry", "cliste-core", "cliste-codecs", "torch"):
             try:
                 harness_packages[name] = version(name)
             except PackageNotFoundError:
                 harness_packages[name] = None
-        self.manifest = {
+        self.manifest: dict[str, Any] = {
             "schema_version": 1,
             "run_id": str(run_id),
             "corpus_version": corpus.corpus_version,
@@ -712,7 +715,7 @@ def record_consumption(
 def mark_unmeasured(
     recorder: RunRecorder, family: Family, step: Step, reason: str
 ) -> None:
-    expected_cases = [
+    expected_cases: list[tuple[str, str, object]] = [
         ("experience.admission", "actual", "correlated committed journal receipts"),
         ("graph.correspondence", "actual", sorted(step.mentions)),
     ]
@@ -781,7 +784,7 @@ def run_family(
         try:
             observation = source.submit(family, step, conversation)
         except (Exception, pytest.fail.Exception) as error:
-            failure = {"error": f"{type(error).__name__}: {error}"}
+            failure: dict[str, Any] = {"error": f"{type(error).__name__}: {error}"}
             if isinstance(error, ExtractionUnavailable):
                 failure["actual_turn"] = error.turn
             try:
@@ -892,7 +895,7 @@ def run_family(
                 recorder, family, step, observation, followup, followup_ref
             )
         except (Exception, pytest.fail.Exception) as error:
-            details = {"error": f"{type(error).__name__}: {error}"}
+            details: dict[str, Any] = {"error": f"{type(error).__name__}: {error}"}
             if isinstance(error, ExtractionUnavailable):
                 details["actual_turn"] = error.turn
             error_ref = recorder.record(
@@ -942,7 +945,7 @@ def run(args: argparse.Namespace) -> int:
     )
     loop = None
     failures = False
-    checkpoint = {
+    checkpoint: dict[str, Any] = {
         "status": "unmeasured",
         "reason": "checkpoint validation was not requested",
     }

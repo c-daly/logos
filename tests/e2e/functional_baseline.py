@@ -16,9 +16,9 @@ from uuid import UUID, uuid5
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 CORPUS_PATH = Path(__file__).with_name("functional_baseline_corpus.json")
-ORDINARY = "ordinary-controlled"
-MODEL = "optional-connected-model"
 Profile = Literal["ordinary-controlled", "optional-connected-model"]
+ORDINARY: Literal["ordinary-controlled"] = "ordinary-controlled"
+MODEL: Literal["optional-connected-model"] = "optional-connected-model"
 OUTCOMES = (
     "passed",
     "failed",
@@ -333,6 +333,7 @@ def score_reply(expected: Selection, reply: str) -> str:
     normalized = reply.strip().casefold().rstrip(".!?")
     if expected.status != "accepted":
         return "abstained" if normalized == "unknown" else "failed"
+    assert expected.name is not None
     return "passed" if normalized == expected.name.casefold() else "failed"
 
 

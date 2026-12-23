@@ -12,7 +12,10 @@ from tests.e2e.functional_baseline import artifact_reference, sha256, write_json
 
 def retained_artifact(root: Path, reference: dict) -> Path:
     """Read only a referenced, digest-verified artifact within the run."""
-    path = (root / reference["path"]).resolve(strict=True)
+    relative_path = reference["path"]
+    if not isinstance(relative_path, str):
+        raise ValueError("artifact path must be a string")
+    path = (root / relative_path).resolve(strict=True)
     if not path.is_relative_to(root.resolve()) or not path.is_file():
         raise ValueError("artifact is outside the recorded run")
     if sha256(path) != reference["sha256"]:
