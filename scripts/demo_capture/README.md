@@ -58,7 +58,7 @@ All artifacts are saved to `./demo_output/` (configurable with `--output-dir`):
 - `browser_demo_<timestamp>.mp4` - Screen recording of browser UI
 - `cli_demo_<timestamp>.log` - CLI session transcript
 - `logs_aggregated_<timestamp>.json` - Collected logs from all LOGOS components
-- `otel_metrics_<timestamp>.json` - OTel collector health, Tempo traces, Grafana status
+- `otel_metrics_<timestamp>.json` - Collector metrics endpoint reachability, Tempo traces, Prometheus readiness, and Grafana status
 - `MANIFEST.json` - Manifest of all captured artifacts
 
 ### Demo Recording Tips
@@ -90,8 +90,7 @@ All artifacts are saved to `./demo_output/` (configurable with `--output-dir`):
 #### OpenTelemetry/Grafana Demo
 1. Start the observability stack:
    ```bash
-   cd infra
-   docker-compose -f docker-compose.otel.yml up -d
+   (cd ~/.claude/infra/otel && ./start.sh)
    ```
 
 2. Verify services are running:
@@ -99,7 +98,7 @@ All artifacts are saved to `./demo_output/` (configurable with `--output-dir`):
    python capture_demo.py --mode otel
    ```
 
-3. Open Grafana (http://localhost:3001):
+3. Open Grafana (http://localhost:3000):
    - Navigate to Dashboards → LOGOS → LOGOS Key Signals
    - View traces from Sophia, Hermes services
    - Search for traces by plan_id

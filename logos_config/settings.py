@@ -8,8 +8,12 @@ These are base models - individual repos may extend them with additional fields.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from logos_config.env import get_env_value
 
 
 class Neo4jConfig(BaseSettings):
@@ -94,23 +98,32 @@ class ServiceConfig(BaseSettings):
 
 
 class OtelConfig(BaseSettings):
-    """OpenTelemetry configuration.
+    """Optional telemetry configuration shared by LOGOS services.
 
-    Env vars: OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_CONSOLE_EXPORT
-
-    The collector endpoint defaults to localhost:4317 (standard OTLP gRPC port).
-    This is always available when LOGOS infrastructure is running.
-
-    Example:
-        >>> config = OtelConfig()
-        >>> config.endpoint
-        'http://localhost:4317'
+    The default collector is the host's OTLP gRPC endpoint. Containers must
+    configure a reachable collector address. An empty endpoint disables OTLP.
+    Set OTEL_SDK_DISABLED to disable the SDK entirely.
     """
 
     model_config = SettingsConfigDict(env_prefix="OTEL_")
 
     exporter_otlp_endpoint: str = Field(default="http://localhost:4317")
     console_export: bool = Field(default=False)
+    service_name: str | None = Field(default=None)
+    sdk_disabled: bool = Field(default=False)
+    exporter_otlp_insecure: bool | None = Field(default=None)
+    exporter_otlp_timeout: int = Field(default=3, gt=0)
+    metric_export_interval: int = Field(default=60000, gt=0)
+
+    @classmethod
+    def from_environment(cls, env: Mapping[str, str] | None = None) -> OtelConfig:
+        """Resolve process variables ahead of a service's parsed environment file."""
+        values = {}
+        for field in cls.model_fields:
+            value = get_env_value(f"OTEL_{field.upper()}", env)
+            if value is not None:
+                values[field] = value
+        return cls.model_validate(values)
 
 
 class RedisConfig(BaseSettings):

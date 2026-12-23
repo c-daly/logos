@@ -220,21 +220,23 @@ class DemoCapture:
             "timestamp": datetime.utcnow().isoformat(),
             "collector_health": None,
             "tempo_health": None,
+            "prometheus_health": None,
             "recent_traces": [],
             "grafana_status": None,
         }
 
-        # Check OTel Collector health
+        # The shared stack exposes the collector's Prometheus exporter, not a
+        # host health-check extension. Probe it without capturing all metrics.
         try:
             result = subprocess.run(
-                ["curl", "-s", "http://localhost:13133/"],
+                ["curl", "-fsS", "-o", "/dev/null", "http://localhost:8889/metrics"],
                 capture_output=True,
                 text=True,
                 timeout=5,
             )
             otel_data["collector_health"] = {
-                "status": "healthy" if result.returncode == 0 else "unhealthy",
-                "response": result.stdout,
+                "status": "reachable" if result.returncode == 0 else "unreachable",
+                "endpoint": "http://localhost:8889/metrics",
             }
             print("  ✓ OTel Collector health checked")
         except Exception as e:
@@ -244,7 +246,7 @@ class DemoCapture:
         # Check Tempo health
         try:
             result = subprocess.run(
-                ["curl", "-s", "http://localhost:3200/ready"],
+                ["curl", "-fsS", "http://localhost:3200/ready"],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -258,10 +260,27 @@ class DemoCapture:
             otel_data["tempo_health"] = {"status": "error", "error": str(e)}
             print(f"  ✗ Tempo health check failed: {e}")
 
+        # Check Prometheus readiness
+        try:
+            result = subprocess.run(
+                ["curl", "-fsS", "http://localhost:9090/-/ready"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            otel_data["prometheus_health"] = {
+                "status": "ready" if result.returncode == 0 else "not ready",
+                "response": result.stdout,
+            }
+            print("  ✓ Prometheus readiness checked")
+        except Exception as e:
+            otel_data["prometheus_health"] = {"status": "error", "error": str(e)}
+            print(f"  ✗ Prometheus readiness check failed: {e}")
+
         # Check Grafana health
         try:
             result = subprocess.run(
-                ["curl", "-s", "http://localhost:3001/api/health"],
+                ["curl", "-fsS", "http://localhost:3000/api/health"],
                 capture_output=True,
                 text=True,
                 timeout=5,
@@ -281,7 +300,7 @@ class DemoCapture:
             result = subprocess.run(
                 [
                     "curl",
-                    "-s",
+                    "-fsS",
                     "http://localhost:3200/api/search?tags=service.name=sophia&limit=10",
                 ],
                 capture_output=True,
@@ -308,7 +327,7 @@ class DemoCapture:
 
         # Provide instructions for Grafana dashboard screenshots
         print("\n  📊 Manual Steps for Dashboard Verification:")
-        print("     1. Open http://localhost:3001 in your browser")
+        print("     1. Open http://localhost:3000 in your browser")
         print("     2. Navigate to Dashboards → LOGOS → LOGOS Key Signals")
         print("     3. Take a screenshot of the dashboard")
         print(f"     4. Save it as: {self.output_dir}/grafana_dashboard_screenshot.png")

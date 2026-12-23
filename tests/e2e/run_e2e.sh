@@ -173,7 +173,8 @@ start_application_services() {
         trap stop_application_services EXIT
         APP_SERVICE_TRAP_SET=1
     fi
-    LOGOS_START_SERVICES_MANAGE_OTEL=0 "$START_SERVICES_SCRIPT" start
+    OTEL_SDK_DISABLED="${OTEL_SDK_DISABLED:-true}" LOGOS_START_SERVICES_MANAGE_OTEL=0 \
+        "$START_SERVICES_SCRIPT" start
 }
 
 stop_application_services() {
