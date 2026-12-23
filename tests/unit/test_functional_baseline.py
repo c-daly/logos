@@ -27,6 +27,7 @@ from tests.e2e.functional_baseline import (
     score_selection,
     write_json,
 )
+from tests.e2e.project_functional_baseline import project
 from tests.e2e.run_functional_baseline import (
     Observation,
     RunRecorder,
@@ -380,3 +381,74 @@ def test_partial_run_keeps_manifest_and_explicitly_unobserved_case_stages(tmp_pa
         "identity.json",
         "manifest-start.json",
     }
+
+
+def test_inspection_projection_preserves_source_and_missing_instrumentation(tmp_path):
+    root = tmp_path / "source"
+    root.mkdir()
+    record = {
+        "sequence": 4,
+        "experience": {
+            "life_id": "life",
+            "conversation_id": "conversation",
+            "request_id": "request",
+            "event_id": "query",
+            "occurred_at": "2026-12-23T01:02:03+00:00",
+            "produced_at": "2026-12-23T01:02:04+00:00",
+            "related_event_ids": ["annotation"],
+            "kind": "processing_result",
+            "source": "sophia",
+            "role": "association_query",
+            "content": {
+                "status": "miss",
+                "cues": [],
+                "associated": None,
+                "evidence": [],
+                "matched_count": 0,
+                "supporting_count": 0,
+                "contribution": None,
+                "reason": "no additional member",
+            },
+        },
+        "receipt": {
+            "status": "committed",
+            "codec_version": "codec",
+            "whole_digest": "whole",
+            "material_digest": "material",
+            "material_members_digest": "members",
+            "cue_members_digest": "cues",
+            "time_digest": "time",
+        },
+    }
+    artifacts = {
+        "corpus.json": {
+            "families": [{"family_id": "family", "steps": [{"id": "probe"}]}]
+        },
+        "checkpoint-validation.json": {"status": "unmeasured"},
+        "cases/family/probe-followup.json": {"actual": {"events": [record]}},
+        "final-journal.json": {"sequence": 4, "occurrences": [record]},
+    }
+    refs = []
+    for name, data in artifacts.items():
+        write_json(root / name, data)
+        refs.append(artifact_reference(root, root / name))
+    baseline = root / "baseline.json"
+    write_json(baseline, {"manifest": {"run_id": "run", "artifacts": refs}})
+    original = baseline.read_bytes()
+    output = tmp_path / "view"
+    assert project(baseline, output) == (2, 1)
+    assert baseline.read_bytes() == original
+    page = json.loads((output / "inspection.json").read_text())
+    [association] = [
+        item for item in page["records"] if item["detail"]["kind"] == "association"
+    ]
+    assert association["correlation"]["case_id"] == "family.probe"
+    assert association["detail"]["eligible_count"] == 0
+    assert "duration_ms" not in association["detail"]
+    assert association["availability"] == "partial"
+    [readback] = json.loads((output / "readbacks.json").read_text())
+    assert readback["source"] == "journal"
+    assert readback["record_id"] == "query:receipt"
+    (root / "cases/family/probe-followup.json").write_text("{}")
+    with pytest.raises(ValueError, match="artifact digest changed"):
+        project(baseline, tmp_path / "tampered")
