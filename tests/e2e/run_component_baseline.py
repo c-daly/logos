@@ -11,7 +11,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from graphlib import CycleError, TopologicalSorter
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -56,10 +56,28 @@ def topological_control(case: dict[str, Any]) -> list[str]:
     return []
 
 
-def revision(root: Path) -> str:
-    return subprocess.check_output(
+def checkout_snapshot(root: Path) -> dict[str, Any]:
+    """Record the commit and tracked, staged, and untracked working-tree changes."""
+    revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=root, text=True
     ).strip()
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+        cwd=root,
+        text=True,
+    ).splitlines()
+    return {"revision": revision, "dirty": bool(status), "status": status}
+
+
+def installed_versions() -> dict[str, JsonValue]:
+    """An unavailable component dependency must not prevent finalization."""
+    packages: dict[str, JsonValue] = {}
+    for name in ("pydantic", "networkx"):
+        try:
+            packages[name] = version(name)
+        except PackageNotFoundError:
+            packages[name] = None
+    return packages
 
 
 class ComponentRun:
@@ -67,28 +85,38 @@ class ComponentRun:
 
     def __init__(self, output: Path, corpus_path: Path, sophia_dir: Path) -> None:
         self.root = output
-        output.mkdir(parents=True, exist_ok=False)
         self.artifacts: list[ArtifactReference] = []
         self.cases: list[CaseResult] = []
         self.corpus = json.loads(corpus_path.read_text())
         self.started_at = datetime.now(UTC)
         self.sophia_dir = sophia_dir
         self.foundry_dir = Path(__file__).resolve().parents[2]
+        self.checkouts = {
+            "logos": self.foundry_dir,
+            "sophia": self.sophia_dir,
+        }
+        self.source_snapshots = {
+            name: checkout_snapshot(root) for name, root in self.checkouts.items()
+        }
         self.revisions = {
-            "logos": revision(self.foundry_dir),
-            "sophia": revision(self.sophia_dir),
+            name: snapshot["revision"]
+            for name, snapshot in self.source_snapshots.items()
         }
-        self.source_hashes: dict[str, JsonValue] = {
-            name: sha256(sophia_dir / "src" / "sophia" / name)
-            for name in (
-                "planner/planner.py",
-                "cwm_a/state_service.py",
-                "knowledge_graph/graph.py",
-                "knowledge_graph/node.py",
-                "knowledge_graph/edge.py",
-            )
-        }
+        self.source_hashes: dict[str, JsonValue] = {}
+        for name in (
+            "planner/planner.py",
+            "cwm_a/state_service.py",
+            "knowledge_graph/graph.py",
+            "knowledge_graph/node.py",
+            "knowledge_graph/edge.py",
+        ):
+            try:
+                self.source_hashes[name] = sha256(sophia_dir / "src" / "sophia" / name)
+            except OSError:
+                self.source_hashes[name] = None
+        self.packages = installed_versions()
         self.run_id = str(uuid4())
+        output.mkdir(parents=True, exist_ok=False)
         corpus_copy = output / "corpus.json"
         corpus_copy.write_bytes(corpus_path.read_bytes())
         self.artifacts.append(
@@ -107,6 +135,7 @@ class ComponentRun:
         evidence: Any,
         outcome: str,
         elapsed: float,
+        reason: str | None = None,
     ) -> None:
         if not re.fullmatch(r"[a-z0-9-]+", case_id):
             raise ValueError("invalid component case identity")
@@ -124,6 +153,7 @@ class ComponentRun:
                     "capability_id": capability,
                     "intervention": intervention,
                     "outcome": outcome,
+                    "reason": reason,
                     "expected": expected,
                     "observed": observed,
                     "measurements": (
@@ -148,6 +178,16 @@ class ComponentRun:
 
     def finish(self, status: str) -> None:
         corpus_copy = self.root / "corpus.json"
+        source_checkouts: dict[str, JsonValue] = {}
+        for name, root in self.checkouts.items():
+            try:
+                final_snapshot = checkout_snapshot(root)
+            except (OSError, subprocess.CalledProcessError) as error:
+                final_snapshot = {"error": f"{type(error).__name__}: {error}"}
+            source_checkouts[name] = {
+                "initial": self.source_snapshots[name],
+                "final": final_snapshot,
+            }
         manifest = RunManifest(
             run_id=self.run_id,
             corpus_version=self.corpus["corpus_version"],
@@ -161,8 +201,9 @@ class ComponentRun:
                 "corpus_sha256": sha256(corpus_copy),
                 "harness_sha256": sha256(Path(__file__)),
                 "sophia_source_sha256": self.source_hashes,
+                "source_checkouts": source_checkouts,
                 "platform": platform.platform(),
-                "packages": {name: version(name) for name in ("pydantic", "networkx")},
+                "packages": self.packages,
                 "run_status": status,
                 "scope": "direct Planner and CWMAStateService component calls; supplied graph and state inputs",
                 "independence": "fresh planner graph for each case, alternative order variants share a family; one sequential state history",
@@ -173,18 +214,38 @@ class ComponentRun:
         write_json(self.root / "manifest.json", manifest.model_dump(mode="json"))
 
 
-def run_planning(run: ComponentRun) -> bool:
-    graph_module = importlib.import_module("sophia.knowledge_graph")
-    planner_module = importlib.import_module("sophia.planner")
-    complete = True
+def run_planning(run: ComponentRun, setup_error: str | None = None) -> bool:
+    graph_module = planner_module = None
+    if setup_error is None:
+        try:
+            graph_module = importlib.import_module("sophia.knowledge_graph")
+            planner_module = importlib.import_module("sophia.planner")
+        except Exception as error:
+            setup_error = f"{type(error).__name__}: {error}"
+    complete = setup_error is None
     for case in run.corpus["planning"]:
         expected = case["expected_paths"]
         for intervention in ("actual", "topological-control"):
+            if intervention == "actual" and setup_error is not None:
+                run.record(
+                    case_id=case["id"],
+                    family=case["family"],
+                    capability="planning.graph",
+                    intervention=intervention,
+                    expected=expected,
+                    observed=None,
+                    evidence={"fixture": case, "setup_error": setup_error},
+                    outcome="unmeasured",
+                    elapsed=0.0,
+                    reason=f"Planning component setup failed: {setup_error}",
+                )
+                continue
             started = perf_counter()
             observed: Any
             evidence: dict[str, Any]
             try:
                 if intervention == "actual":
+                    assert graph_module is not None and planner_module is not None
                     graph = graph_module.KnowledgeGraph()
                     for action in case["actions"]:
                         graph.add_node(
@@ -260,22 +321,34 @@ def entity_observation(
     return observed
 
 
-def run_state(run: ComponentRun) -> bool:
-    service = importlib.import_module("sophia.cwm_a").CWMAStateService(
-        source="qualification"
-    )
-    complete = True
+def run_state(run: ComponentRun, setup_error: str | None = None) -> bool:
+    service = None
+    if setup_error is None:
+        try:
+            service = importlib.import_module("sophia.cwm_a").CWMAStateService(
+                source="qualification"
+            )
+        except Exception as error:
+            setup_error = f"{type(error).__name__}: {error}"
+    complete = setup_error is None
     control_properties: dict[str, Any] | None = None
     for case in run.corpus["state"]:
         started = perf_counter()
         expected = case["expected"]
         observed: Any
         evidence: dict[str, Any]
+        reason = None
         if not complete:
             observed = None
-            evidence = {"fixture": case, "reason": "earlier state operation failed"}
+            reason = (
+                f"State component setup failed: {setup_error}"
+                if setup_error is not None
+                else "Earlier state operation failed"
+            )
+            evidence = {"fixture": case, "reason": reason}
             outcome = "unmeasured"
         else:
+            assert service is not None
             state = None
             try:
                 if case["operation"] == "delete":
@@ -319,6 +392,7 @@ def run_state(run: ComponentRun) -> bool:
             evidence=evidence,
             outcome=outcome,
             elapsed=perf_counter() - started,
+            reason=reason,
         )
         started = perf_counter()
         before = control_properties
@@ -367,17 +441,24 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     sophia_dir = args.sophia_dir.resolve(strict=True)
-    sys.path.insert(0, str(sophia_dir / "src"))
-    module = importlib.import_module("sophia")
-    if module.__file__ is None or not Path(module.__file__).resolve().is_relative_to(
-        sophia_dir / "src"
-    ):
-        raise RuntimeError("Sophia import does not match selected source")
     run = ComponentRun(args.output, args.corpus, sophia_dir)
-    planning_complete = run_planning(run)
-    state_complete = run_state(run)
-    complete = planning_complete and state_complete
-    run.finish("complete" if complete else "incomplete")
+    sys.path.insert(0, str(sophia_dir / "src"))
+    complete = False
+    try:
+        setup_error = None
+        try:
+            module = importlib.import_module("sophia")
+            if module.__file__ is None or not Path(
+                module.__file__
+            ).resolve().is_relative_to(sophia_dir / "src"):
+                raise RuntimeError("Sophia import does not match selected source")
+        except Exception as error:
+            setup_error = f"{type(error).__name__}: {error}"
+        planning_complete = run_planning(run, setup_error)
+        state_complete = run_state(run, setup_error)
+        complete = planning_complete and state_complete
+    finally:
+        run.finish("complete" if complete else "incomplete")
     print(f"Recorded {len(run.cases)} outcomes in {run.root}")
     if not complete:
         raise SystemExit(1)

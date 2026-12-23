@@ -118,6 +118,8 @@ The runner loads actual `Planner` and `CWMAStateService` component interfaces, c
 
 This profile measures selected component behavior under supplied graphs and state values. Real service persistence, physical actions, learned goal selection and validation of external observations require the corresponding connected or body profiles. Compare only with runs using the same component protocol and corpus.
 
+The manifest records the initial and final commit and working-tree status of both the Foundry and Sophia checkouts, including staged, unstaged and untracked paths. When a component cannot import or initialize, its actual cases are marked unmeasured with the setup error. Independent controls and the other available component can still run. The runner finalizes the available case artifacts and manifests as incomplete before exiting nonzero.
+
 ## Regenerating Stack Files
 
 The stack files are generated from the shared template in `infra/test_stack/`:
