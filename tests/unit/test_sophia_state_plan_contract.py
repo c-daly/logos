@@ -16,7 +16,10 @@ TIMESTAMP = "2026-12-24T05:00:00+00:00"
 
 @pytest.fixture
 def contract() -> dict[str, Any]:
-    return yaml.safe_load((ROOT / "contracts/sophia.openapi.yaml").read_text())
+    spec: dict[str, Any] = yaml.safe_load(
+        (ROOT / "contracts/sophia.openapi.yaml").read_text()
+    )
+    return spec
 
 
 @pytest.fixture

@@ -302,6 +302,7 @@ def test_historical_absence_and_measured_empty_association_candidates_differ() -
     observed = AssociationDetail(
         status="miss", candidates=(candidate,), score_availability="unavailable"
     )
+    assert observed.candidates is not None
     assert observed.candidates[0].score is None
     _validator("AssociationDetail").validate(observed.model_dump(mode="json"))
 
