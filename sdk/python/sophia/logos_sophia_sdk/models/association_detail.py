@@ -20,6 +20,7 @@ import json
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional, Union
 from typing_extensions import Annotated
+from logos_sophia_sdk.models.association_candidate import AssociationCandidate
 from logos_sophia_sdk.models.association_contribution import AssociationContribution
 from logos_sophia_sdk.models.association_support import AssociationSupport
 from logos_sophia_sdk.models.binding_reference import BindingReference
@@ -49,14 +50,29 @@ class AssociationDetail(BaseModel):
     qualification_rule: Optional[StrictStr] = None
     evidence_truncated: Optional[StrictBool] = False
     duration_ms: Optional[Union[StrictFloat, StrictInt]] = None
+    candidates: Optional[List[AssociationCandidate]] = None
+    candidates_truncated: Optional[StrictBool] = False
+    candidates_omitted_count: Optional[Annotated[int, Field(strict=True, ge=0)]] = None
+    recall_minimum: Optional[Union[StrictFloat, StrictInt]] = None
+    score_availability: Optional[StrictStr] = None
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["kind", "status", "cues", "associated", "evidence", "matched_count", "supporting_count", "earlier_count", "same_conversation_count", "distinct_request_count", "eligible_count", "candidate_count", "distinct_extra_count", "contribution", "reason", "before_sequence", "qualification_rule", "evidence_truncated", "duration_ms"]
+    __properties: ClassVar[List[str]] = ["kind", "status", "cues", "associated", "evidence", "matched_count", "supporting_count", "earlier_count", "same_conversation_count", "distinct_request_count", "eligible_count", "candidate_count", "distinct_extra_count", "contribution", "reason", "before_sequence", "qualification_rule", "evidence_truncated", "duration_ms", "candidates", "candidates_truncated", "candidates_omitted_count", "recall_minimum", "score_availability"]
 
     @field_validator('kind')
     def kind_validate_enum(cls, value):
         """Validates the enum"""
         if value not in set(['association']):
             raise ValueError("must be one of enum values ('association')")
+        return value
+
+    @field_validator('score_availability')
+    def score_availability_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['available', 'partial', 'unavailable', 'uninstrumented']):
+            raise ValueError("must be one of enum values ('available', 'partial', 'unavailable', 'uninstrumented')")
         return value
 
     model_config = ConfigDict(
@@ -121,6 +137,13 @@ class AssociationDetail(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of contribution
         if self.contribution:
             _dict['contribution'] = self.contribution.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of each item in candidates (list)
+        _items = []
+        if self.candidates:
+            for _item_candidates in self.candidates:
+                if _item_candidates:
+                    _items.append(_item_candidates.to_dict())
+            _dict['candidates'] = _items
 
         # set to None if associated (nullable) is None
         # and model_fields_set contains the field
@@ -192,6 +215,26 @@ class AssociationDetail(BaseModel):
         if self.duration_ms is None and "duration_ms" in self.model_fields_set:
             _dict['duration_ms'] = None
 
+        # set to None if candidates (nullable) is None
+        # and model_fields_set contains the field
+        if self.candidates is None and "candidates" in self.model_fields_set:
+            _dict['candidates'] = None
+
+        # set to None if candidates_omitted_count (nullable) is None
+        # and model_fields_set contains the field
+        if self.candidates_omitted_count is None and "candidates_omitted_count" in self.model_fields_set:
+            _dict['candidates_omitted_count'] = None
+
+        # set to None if recall_minimum (nullable) is None
+        # and model_fields_set contains the field
+        if self.recall_minimum is None and "recall_minimum" in self.model_fields_set:
+            _dict['recall_minimum'] = None
+
+        # set to None if score_availability (nullable) is None
+        # and model_fields_set contains the field
+        if self.score_availability is None and "score_availability" in self.model_fields_set:
+            _dict['score_availability'] = None
+
         return _dict
 
     @classmethod
@@ -222,7 +265,12 @@ class AssociationDetail(BaseModel):
             "before_sequence": obj.get("before_sequence"),
             "qualification_rule": obj.get("qualification_rule"),
             "evidence_truncated": obj.get("evidence_truncated") if obj.get("evidence_truncated") is not None else False,
-            "duration_ms": obj.get("duration_ms")
+            "duration_ms": obj.get("duration_ms"),
+            "candidates": [AssociationCandidate.from_dict(_item) for _item in obj["candidates"]] if obj.get("candidates") is not None else None,
+            "candidates_truncated": obj.get("candidates_truncated") if obj.get("candidates_truncated") is not None else False,
+            "candidates_omitted_count": obj.get("candidates_omitted_count"),
+            "recall_minimum": obj.get("recall_minimum"),
+            "score_availability": obj.get("score_availability")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():

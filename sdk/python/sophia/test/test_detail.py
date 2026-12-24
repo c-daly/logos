@@ -100,6 +100,15 @@ class TestDetail(unittest.TestCase):
                 qualification_rule = '',
                 evidence_truncated = True,
                 duration_ms = 1.337,
+                candidates = [
+                    {
+                        'key' : null
+                        }
+                    ],
+                candidates_truncated = True,
+                candidates_omitted_count = 0,
+                recall_minimum = 1.337,
+                score_availability = 'available',
                 disposition = '0',
                 generation = '0',
                 hcg_references = [
@@ -127,11 +136,6 @@ class TestDetail(unittest.TestCase):
                 goal = {
                     'key' : null
                     },
-                candidates = [
-                    {
-                        'key' : null
-                        }
-                    ],
                 intent = {
                     'key' : null
                     },

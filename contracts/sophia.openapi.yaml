@@ -37,9 +37,7 @@ paths:
   /plan:
     post:
       summary: Create plan
-      description: >
-        Generate a plan for the given goal/context and persist resulting CWM state updates.
-        Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records.
+      description: Generate and persist an ordered plan for the supplied goal.
       tags: [Planning]
       operationId: createPlan
       requestBody:
@@ -55,45 +53,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlanResponse'
-        '400':
-          description: Invalid request payload
         '401':
           description: Unauthorized
         '422':
-          description: Planning failed due to constraints/validation
+          description: Invalid request or plan validation failure
         '500':
           description: Internal server error
+        '503':
+          description: Planner or HCG unavailable
 
   /state:
     get:
-      summary: Stream world-model state
-      description: >
-        Returns the latest persisted CWM states. Supports pagination cursors and optional filtering.
+      summary: Read current world state
+      description: Read the current HCG state snapshot. The state object is empty before a state is recorded.
       tags: [WorldModel]
       operationId: getState
-      parameters:
-        - in: query
-          name: cursor
-          schema:
-            type: string
-          description: Opaque cursor returned by previous request (for pagination)
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-          description: Maximum number of states to return
-        - in: query
-          name: model_type
-          schema:
-            type: string
-            enum: [CWM_A, CWM_G, CWM_E]
-          description: Filter by causal world model layer
       responses:
         '200':
-          description: List of CWM state records
+          description: Current state snapshot
           content:
             application/json:
               schema:
@@ -102,6 +79,79 @@ paths:
           description: Unauthorized
         '500':
           description: Internal server error
+        '503':
+          description: HCG unavailable
+
+  /state/cwm:
+    get:
+      summary: List recent CWM state emissions
+      description: Read the process-local history of CWM-A emissions used for diagnostics.
+      tags: [WorldModel]
+      operationId: listCwmStateHistory
+      parameters:
+        - in: query
+          name: model_type
+          schema:
+            type: string
+          description: Filter by model type. CWM_A is the only type currently emitted by this route.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        '200':
+          description: Recent CWM state emissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CWMStateListResponse'
+        '401':
+          description: Unauthorized
+        '422':
+          description: Invalid filter or limit
+
+  /cwm:
+    get:
+      summary: List persisted CWM states
+      description: Read CWM records persisted in Neo4j.
+      tags: [WorldModel]
+      operationId: listPersistedCwmStates
+      parameters:
+        - in: query
+          name: types
+          schema:
+            type: string
+          description: Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).
+        - in: query
+          name: after_timestamp
+          schema:
+            type: string
+          description: ISO timestamp cutoff.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Persisted CWM state records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CWMStateListResponse'
+        '401':
+          description: Unauthorized
+        '422':
+          description: Invalid timestamp or limit
+        '500':
+          description: Internal server error
+        '503':
+          description: CWM persistence unavailable
 
   /simulate:
     post:
@@ -130,6 +180,51 @@ paths:
           description: Unauthorized
         '500':
           description: Internal server error
+
+  /conversations/messages:
+    get:
+      summary: Replay completed conversation utterances
+      description: >-
+        Read a bounded page of actual retained utterances for the active continuing
+        life, including realized follow-up communications. Advance using
+        next_sequence, even when messages is empty. When has_more is false,
+        the cursor has reached the completed journal snapshot.
+      tags: [Conversation]
+      operationId: listConversationMessages
+      parameters:
+        - in: query
+          name: conversation_id
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+        - in: query
+          name: life_id
+          schema: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+          description: Previously returned life identity, to prevent crossing lives during replay.
+        - in: query
+          name: after_sequence
+          schema: {type: integer, minimum: 0, default: 0}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Completed conversation page with the next journal cursor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationMessagePage'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Invalid authentication token
+        '404':
+          description: Requested life is not retained or available
+        '409':
+          description: Life or journal cursor disagrees with the active scope
+        '422':
+          description: Invalid scope or cursor
+        '503':
+          description: Conversation owner unavailable
 
   /diagnostics/cognition/scopes:
     get:
@@ -170,6 +265,129 @@ paths:
           description: Invalid authentication token
         '422':
           description: Invalid filter or cursor
+        '503':
+          description: Inspection state unavailable
+
+  /diagnostics/cognition/browse:
+    get:
+      summary: Browse retained lives, conversations and requests
+      description: Bounded chronological scope summaries from actual owned journal metadata.
+      tags: [CognitiveInspection]
+      operationId: browseCognitiveScopes
+      parameters:
+        - in: query
+          name: kind
+          schema:
+            type: string
+            enum: [life, conversation, request]
+            default: life
+        - in: query
+          name: life_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: conversation_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: request_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: cursor
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200':
+          description: Bounded scope summaries and explicit coverage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionBrowsePage'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Invalid authentication token
+        '422':
+          description: Invalid filter or cursor
+        '503':
+          description: Inspection state unavailable
+
+  /diagnostics/cognition/interactions:
+    get:
+      summary: Browse recorded HCG and associative interactions
+      description: Read actual graph annotations, bindings and association outcomes from the retained journal.
+      tags: [CognitiveInspection]
+      operationId: listCognitiveInteractions
+      parameters:
+        - in: query
+          name: life_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: conversation_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: request_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: cursor
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Actual retained interaction records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionPage'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Invalid authentication token
+        '422':
+          description: Invalid filter or cursor
+        '503':
+          description: Inspection state unavailable
+
+  /diagnostics/cognition/events/{record_id}/vectors:
+    get:
+      summary: Read one actual retained vector
+      description: Verify the occurrence receipt and return a selected vector with its retained composition identities.
+      tags: [CognitiveInspection]
+      operationId: readCognitiveEventVector
+      parameters:
+        - in: path
+          name: record_id
+          required: true
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: life_id
+          schema: {type: string, minLength: 1}
+        - in: query
+          name: kind
+          schema:
+            type: string
+            enum: [outer_whole, material_whole, material_member, cue_member, time]
+            default: outer_whole
+        - in: query
+          name: index
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        '200':
+          description: Verified vector or explicit unavailability.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionVectorReadback'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Invalid authentication token
+        '404':
+          description: Unknown observation
+        '422':
+          description: Invalid vector selection
         '503':
           description: Inspection state unavailable
 
@@ -313,6 +531,9 @@ components:
     PlanRequest:
       type: object
       properties:
+        correlation_id:
+          type: [string, 'null']
+          description: Request tracing and feedback identifier
         goal:
           type: object
           description: Goal specification with description and target_state
@@ -327,20 +548,20 @@ components:
             - description
             - target_state
         context:
-          type: object
+          type: [object, 'null']
           additionalProperties: true
           description: Optional context (entities, constraints, media references)
         constraints:
-          type: array
+          type: [array, 'null']
           items:
             type: string
           description: Hard constraints the planner must honor
         priority:
-          type: string
+          type: [string, 'null']
           description: Informational priority label (e.g., P0/P1/P2)
           example: P1
         metadata:
-          type: object
+          type: [object, 'null']
           additionalProperties: true
           description: Arbitrary metadata for downstream audits
       required:
@@ -349,44 +570,124 @@ components:
     PlanResponse:
       type: object
       properties:
+        plan:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStep'
+          description: Ordered steps. An empty list represents a goal without a matching plan.
+        goal:
+          type: object
+          additionalProperties: true
+          description: Original goal specification
         plan_id:
           type: string
-          format: uuid
           description: Identifier of the persisted plan
-        status:
-          type: string
-          enum: [accepted, in_progress, completed, failed]
-          description: Planner status at response time
-        submitted_at:
+        created_at:
           type: string
           format: date-time
-        diagnostics:
-          type: array
-          items:
-            type: string
-          description: Human-readable planning notes or warnings
-        states:
-          type: array
-          items:
-            $ref: '#/components/schemas/CWMState'
-          description: World-model states (observed + imagined) generated by this request
+      required:
+        - plan
+        - goal
+        - plan_id
+        - created_at
+
+    PlanStep:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Action identifier from the HCG
+        name:
+          type: string
+        type:
+          type: string
+          description: Node type
+        action_type:
+          type: string
+          description: Action type
+        target:
+          type: string
+          description: Action target
+          default: ''
+      required:
+        - id
+        - name
+        - type
+        - action_type
 
     StateResponse:
+      type: object
+      properties:
+        state:
+          type: object
+          additionalProperties: true
+          description: Current world state
+        state_id:
+          type: string
+          description: Current snapshot identifier
+        timestamp:
+          type: string
+          format: date-time
+          description: Time the snapshot response was produced
+      required:
+        - state
+        - state_id
+        - timestamp
+
+    CWMStateListResponse:
       type: object
       properties:
         states:
           type: array
           items:
-            $ref: '#/components/schemas/CWMState'
-        cursor:
-          type: string
-          nullable: true
-          description: Cursor for retrieving the next page
-        next_poll_after_ms:
+            $ref: '#/components/schemas/CWMStateResponse'
+        model_type:
+          type: [string, 'null']
+          description: Applied type filter, if any
+        total:
           type: integer
-          description: Suggested wait time before polling again
+          description: Number of states returned
       required:
         - states
+        - total
+
+    CWMStateResponse:
+      type: object
+      properties:
+        state_id:
+          type: string
+        model_type:
+          type: string
+        source:
+          type: string
+        timestamp:
+          type: string
+          description: Timestamp string. A persisted record without a timestamp uses an empty string.
+        confidence:
+          type: number
+        status:
+          type: string
+          description: Observation, imagination, or reflection derivation
+        links:
+          type: object
+          additionalProperties: true
+          default: {}
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        data:
+          type: object
+          additionalProperties: true
+      required:
+        - state_id
+        - model_type
+        - source
+        - timestamp
+        - confidence
+        - status
+        - data
 
     SimulationRequest:
       type: object
@@ -542,6 +843,144 @@ components:
           type: string
           description: Short diary-style reflection
 
+    # BEGIN GENERATED CONVERSATION SCHEMAS
+    ConversationMessagePage:
+      additionalProperties: false
+      description: Read-only page of completed utterances within one continuing life.
+      properties:
+        version:
+          const: 1
+          default: 1
+          title: Version
+          type: integer
+        life_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Life Id
+          type: string
+        conversation_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Conversation Id
+          type: string
+        through_sequence:
+          minimum: 0
+          title: Through Sequence
+          type: integer
+        next_sequence:
+          minimum: 0
+          title: Next Sequence
+          type: integer
+        has_more:
+          title: Has More
+          type: boolean
+        messages:
+          items:
+            $ref: '#/components/schemas/ConversationUtterance'
+          maxItems: 100
+          title: Messages
+          type: array
+      required:
+      - life_id
+      - conversation_id
+      - through_sequence
+      - next_sequence
+      - has_more
+      - messages
+      title: ConversationMessagePage
+      type: object
+    ConversationUtterance:
+      additionalProperties: false
+      description: An admitted conversation utterance, identified by its journal occurrence.
+      properties:
+        event_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Event Id
+          type: string
+        life_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Life Id
+          type: string
+        conversation_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Conversation Id
+          type: string
+        request_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Request Id
+          type: string
+        sequence:
+          exclusiveMinimum: 0
+          title: Sequence
+          type: integer
+        role:
+          enum:
+          - user
+          - assistant
+          title: Role
+          type: string
+        text:
+          title: Text
+          type: string
+        occurred_at:
+          format: date-time
+          title: Occurred At
+          type: string
+        kind:
+          enum:
+          - foreground
+          - followup
+          title: Kind
+          type: string
+        action_id:
+          anyOf:
+          - maxLength: 512
+            minLength: 1
+            pattern: \S
+            type: string
+          - type: 'null'
+          default: null
+          title: Action Id
+        decision_id:
+          anyOf:
+          - maxLength: 512
+            minLength: 1
+            pattern: \S
+            type: string
+          - type: 'null'
+          default: null
+          title: Decision Id
+        decision_digest:
+          anyOf:
+          - pattern: ^[0-9a-f]{64}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Decision Digest
+      required:
+      - event_id
+      - life_id
+      - conversation_id
+      - request_id
+      - sequence
+      - role
+      - text
+      - occurred_at
+      - kind
+      title: ConversationUtterance
+      type: object
+    # END GENERATED CONVERSATION SCHEMAS
+
     # BEGIN GENERATED COGNITIVE INSPECTION SCHEMAS
     ArtifactReference:
       additionalProperties: false
@@ -568,6 +1007,104 @@ components:
       - sha256
       - media_type
       title: ArtifactReference
+      type: object
+    AssociationCandidate:
+      additionalProperties: false
+      description: One actual decoded occurrence returned by the associative recall pass.
+      properties:
+        event_id:
+          minLength: 1
+          title: Event Id
+          type: string
+        proposal_event_id:
+          default: null
+          title: Proposal Event Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        sequence:
+          exclusiveMinimum: 0
+          title: Sequence
+          type: integer
+        whole_digest:
+          minLength: 1
+          title: Whole Digest
+          type: string
+        material_members_digest:
+          default: null
+          title: Material Members Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        cue_members_digest:
+          default: null
+          title: Cue Members Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        conversation_id:
+          default: null
+          title: Conversation Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        request_id:
+          default: null
+          title: Request Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        source:
+          default: null
+          title: Source
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        role:
+          default: null
+          title: Role
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        disposition:
+          minLength: 1
+          title: Disposition
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+        extras:
+          default: []
+          items:
+            $ref: '#/components/schemas/BindingReference'
+          title: Extras
+          type: array
+        extras_truncated:
+          default: false
+          title: Extras Truncated
+          type: boolean
+        score:
+          default: null
+          title: Score
+          type:
+          - number
+          - 'null'
+      required:
+      - event_id
+      - sequence
+      - whole_digest
+      - disposition
+      title: AssociationCandidate
       type: object
     AssociationContribution:
       additionalProperties: false
@@ -742,6 +1279,42 @@ components:
           type:
           - number
           - 'null'
+        candidates:
+          default: null
+          title: Candidates
+          items:
+            $ref: '#/components/schemas/AssociationCandidate'
+          type:
+          - array
+          - 'null'
+        candidates_truncated:
+          default: false
+          title: Candidates Truncated
+          type: boolean
+        candidates_omitted_count:
+          default: null
+          title: Candidates Omitted Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        recall_minimum:
+          default: null
+          title: Recall Minimum
+          type:
+          - number
+          - 'null'
+        score_availability:
+          anyOf:
+          - enum:
+            - available
+            - partial
+            - unavailable
+            - uninstrumented
+            type: string
+          - type: 'null'
+          default: null
+          title: Score Availability
       required:
       - kind
       - status
@@ -1457,6 +2030,89 @@ components:
       - node_uuid
       title: GraphMention
       type: object
+    InspectionBrowsePage:
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: 1
+          default: 1
+          title: Schema Version
+          type: integer
+        items:
+          default: []
+          items:
+            $ref: '#/components/schemas/InspectionBrowseScope'
+          title: Items
+          type: array
+        next_cursor:
+          default: null
+          title: Next Cursor
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        high_watermark:
+          default: null
+          title: High Watermark
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        availability:
+          default: available
+          enum:
+          - available
+          - partial
+          - unavailable
+          - uninstrumented
+          title: Availability
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+      title: InspectionBrowsePage
+      type: object
+    InspectionBrowseScope:
+      additionalProperties: false
+      description: One browsable life, conversation or request and its owned evidence
+        summary.
+      properties:
+        kind:
+          enum:
+          - life
+          - conversation
+          - request
+          title: Kind
+          type: string
+        id:
+          minLength: 1
+          title: Id
+          type: string
+        life_id:
+          default: null
+          title: Life Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        conversation_id:
+          default: null
+          title: Conversation Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        summary:
+          $ref: '#/components/schemas/InspectionScopeSummary'
+      required:
+      - kind
+      - id
+      - summary
+      title: InspectionBrowseScope
+      type: object
     InspectionPage:
       additionalProperties: false
       properties:
@@ -1736,6 +2392,294 @@ components:
           - string
           - 'null'
       title: InspectionScopePage
+      type: object
+    InspectionScopeSummary:
+      additionalProperties: false
+      description: Counts of owned journal metadata through a captured admission watermark.
+      properties:
+        through_sequence:
+          minimum: 0
+          title: Through Sequence
+          type: integer
+        occurrence_count:
+          minimum: 0
+          title: Occurrence Count
+          type: integer
+        completed_count:
+          minimum: 0
+          title: Completed Count
+          type: integer
+        first_sequence:
+          default: null
+          title: First Sequence
+          exclusiveMinimum: 0
+          type:
+          - integer
+          - 'null'
+        last_sequence:
+          default: null
+          title: Last Sequence
+          exclusiveMinimum: 0
+          type:
+          - integer
+          - 'null'
+        first_occurred_at:
+          default: null
+          title: First Occurred At
+          format: date-time
+          type:
+          - string
+          - 'null'
+        last_occurred_at:
+          default: null
+          title: Last Occurred At
+          format: date-time
+          type:
+          - string
+          - 'null'
+        conversation_count:
+          minimum: 0
+          title: Conversation Count
+          type: integer
+        request_count:
+          minimum: 0
+          title: Request Count
+          type: integer
+        indexed_count:
+          minimum: 0
+          title: Indexed Count
+          type: integer
+        role_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Role Counts
+          type: object
+        experience_kind_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Experience Kind Counts
+          type: object
+        source_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Source Counts
+          type: object
+        counts_truncated:
+          default: false
+          title: Counts Truncated
+          type: boolean
+        association_query_count:
+          minimum: 0
+          title: Association Query Count
+          type: integer
+        association_status_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Association Status Counts
+          type: object
+        graph_annotation_count:
+          minimum: 0
+          title: Graph Annotation Count
+          type: integer
+        graph_result_count:
+          minimum: 0
+          title: Graph Result Count
+          type: integer
+        graph_stored_node_count:
+          minimum: 0
+          title: Graph Stored Node Count
+          type: integer
+        graph_stored_edge_count:
+          minimum: 0
+          title: Graph Stored Edge Count
+          type: integer
+      required:
+      - through_sequence
+      - occurrence_count
+      - completed_count
+      - conversation_count
+      - request_count
+      - indexed_count
+      - role_counts
+      - experience_kind_counts
+      - source_counts
+      - association_query_count
+      - association_status_counts
+      - graph_annotation_count
+      - graph_result_count
+      - graph_stored_node_count
+      - graph_stored_edge_count
+      title: InspectionScopeSummary
+      type: object
+    InspectionVector:
+      additionalProperties: false
+      description: A single actual vector selected from a verified retained occurrence.
+      properties:
+        kind:
+          enum:
+          - outer_whole
+          - material_whole
+          - material_member
+          - cue_member
+          - time
+          title: Kind
+          type: string
+        index:
+          minimum: 0
+          title: Index
+          type: integer
+        width:
+          exclusiveMinimum: 0
+          maximum: 2048
+          title: Width
+          type: integer
+        dtype:
+          minLength: 1
+          title: Dtype
+          type: string
+        digest:
+          minLength: 1
+          title: Digest
+          type: string
+        real:
+          items:
+            type: number
+          title: Real
+          type: array
+        imaginary:
+          default: null
+          title: Imaginary
+          items:
+            type: number
+          type:
+          - array
+          - 'null'
+      required:
+      - kind
+      - index
+      - width
+      - dtype
+      - digest
+      - real
+      title: InspectionVector
+      type: object
+    InspectionVectorReadback:
+      additionalProperties: false
+      description: Verified occurrence composition and one selected vector, with bounded
+        wire output.
+      else:
+        properties:
+          availability:
+            not:
+              const: available
+          vector:
+            type: 'null'
+      if:
+        properties:
+          source:
+            const: verified_retained
+      properties:
+        schema_version:
+          const: 1
+          default: 1
+          title: Schema Version
+          type: integer
+        record_id:
+          minLength: 1
+          title: Record Id
+          type: string
+        correlation:
+          $ref: '#/components/schemas/CognitiveCorrelation'
+        availability:
+          enum:
+          - available
+          - partial
+          - unavailable
+          - uninstrumented
+          title: Availability
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+        source:
+          enum:
+          - verified_retained
+          - unavailable
+          title: Source
+          type: string
+        codec_version:
+          default: null
+          title: Codec Version
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        outer_whole_digest:
+          default: null
+          title: Outer Whole Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        material_whole_digest:
+          default: null
+          title: Material Whole Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        material_member_count:
+          default: null
+          title: Material Member Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        cue_member_count:
+          default: null
+          title: Cue Member Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        vector:
+          anyOf:
+          - $ref: '#/components/schemas/InspectionVector'
+          - type: 'null'
+          default: null
+      required:
+      - record_id
+      - correlation
+      - availability
+      - source
+      then:
+        properties:
+          availability:
+            const: available
+          outer_whole_digest:
+            type: string
+          material_whole_digest:
+            type: string
+          material_member_count:
+            type: integer
+          cue_member_count:
+            type: integer
+          vector:
+            type: object
+        required:
+        - outer_whole_digest
+        - material_whole_digest
+        - material_member_count
+        - cue_member_count
+        - vector
+      title: InspectionVectorReadback
       type: object
     JsonValue: {}
     MaintenanceDetail:

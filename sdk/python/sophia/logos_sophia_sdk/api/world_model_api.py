@@ -16,9 +16,10 @@ from pydantic import validate_call, Field, StrictFloat, StrictStr, StrictInt
 from typing import Any, Dict, List, Optional, Tuple, Union
 from typing_extensions import Annotated
 
-from pydantic import Field, StrictStr, field_validator
+from pydantic import Field, StrictStr
 from typing import Optional
 from typing_extensions import Annotated
+from logos_sophia_sdk.models.cwm_state_list_response import CWMStateListResponse
 from logos_sophia_sdk.models.state_response import StateResponse
 
 from logos_sophia_sdk.api_client import ApiClient, RequestSerialized
@@ -42,9 +43,6 @@ class WorldModelApi:
     @validate_call
     def get_state(
         self,
-        cursor: Annotated[Optional[StrictStr], Field(description="Opaque cursor returned by previous request (for pagination)")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=200, strict=True, ge=1)]], Field(description="Maximum number of states to return")] = None,
-        model_type: Annotated[Optional[StrictStr], Field(description="Filter by causal world model layer")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -58,16 +56,10 @@ class WorldModelApi:
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
     ) -> StateResponse:
-        """Stream world-model state
+        """Read current world state
 
-        Returns the latest persisted CWM states. Supports pagination cursors and optional filtering. 
+        Read the current HCG state snapshot. The state object is empty before a state is recorded.
 
-        :param cursor: Opaque cursor returned by previous request (for pagination)
-        :type cursor: str
-        :param limit: Maximum number of states to return
-        :type limit: int
-        :param model_type: Filter by causal world model layer
-        :type model_type: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -91,9 +83,6 @@ class WorldModelApi:
         """ # noqa: E501
 
         _param = self._get_state_serialize(
-            cursor=cursor,
-            limit=limit,
-            model_type=model_type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -104,6 +93,7 @@ class WorldModelApi:
             '200': "StateResponse",
             '401': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -119,9 +109,6 @@ class WorldModelApi:
     @validate_call
     def get_state_with_http_info(
         self,
-        cursor: Annotated[Optional[StrictStr], Field(description="Opaque cursor returned by previous request (for pagination)")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=200, strict=True, ge=1)]], Field(description="Maximum number of states to return")] = None,
-        model_type: Annotated[Optional[StrictStr], Field(description="Filter by causal world model layer")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -135,16 +122,10 @@ class WorldModelApi:
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
     ) -> ApiResponse[StateResponse]:
-        """Stream world-model state
+        """Read current world state
 
-        Returns the latest persisted CWM states. Supports pagination cursors and optional filtering. 
+        Read the current HCG state snapshot. The state object is empty before a state is recorded.
 
-        :param cursor: Opaque cursor returned by previous request (for pagination)
-        :type cursor: str
-        :param limit: Maximum number of states to return
-        :type limit: int
-        :param model_type: Filter by causal world model layer
-        :type model_type: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -168,9 +149,6 @@ class WorldModelApi:
         """ # noqa: E501
 
         _param = self._get_state_serialize(
-            cursor=cursor,
-            limit=limit,
-            model_type=model_type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -181,6 +159,7 @@ class WorldModelApi:
             '200': "StateResponse",
             '401': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -196,9 +175,6 @@ class WorldModelApi:
     @validate_call
     def get_state_without_preload_content(
         self,
-        cursor: Annotated[Optional[StrictStr], Field(description="Opaque cursor returned by previous request (for pagination)")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=200, strict=True, ge=1)]], Field(description="Maximum number of states to return")] = None,
-        model_type: Annotated[Optional[StrictStr], Field(description="Filter by causal world model layer")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -212,16 +188,10 @@ class WorldModelApi:
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
     ) -> RESTResponseType:
-        """Stream world-model state
+        """Read current world state
 
-        Returns the latest persisted CWM states. Supports pagination cursors and optional filtering. 
+        Read the current HCG state snapshot. The state object is empty before a state is recorded.
 
-        :param cursor: Opaque cursor returned by previous request (for pagination)
-        :type cursor: str
-        :param limit: Maximum number of states to return
-        :type limit: int
-        :param model_type: Filter by causal world model layer
-        :type model_type: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -245,9 +215,6 @@ class WorldModelApi:
         """ # noqa: E501
 
         _param = self._get_state_serialize(
-            cursor=cursor,
-            limit=limit,
-            model_type=model_type,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -258,6 +225,7 @@ class WorldModelApi:
             '200': "StateResponse",
             '401': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -268,9 +236,6 @@ class WorldModelApi:
 
     def _get_state_serialize(
         self,
-        cursor,
-        limit,
-        model_type,
         _request_auth,
         _content_type,
         _headers,
@@ -293,18 +258,6 @@ class WorldModelApi:
 
         # process the path parameters
         # process the query parameters
-        if cursor is not None:
-            
-            _query_params.append(('cursor', cursor))
-            
-        if limit is not None:
-            
-            _query_params.append(('limit', limit))
-            
-        if model_type is not None:
-            
-            _query_params.append(('model_type', model_type))
-            
         # process the header parameters
         # process the form parameters
         # process the body parameter
@@ -327,6 +280,601 @@ class WorldModelApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/state',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def list_cwm_state_history(
+        self,
+        model_type: Annotated[Optional[StrictStr], Field(description="Filter by model type. CWM_A is the only type currently emitted by this route.")] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> CWMStateListResponse:
+        """List recent CWM state emissions
+
+        Read the process-local history of CWM-A emissions used for diagnostics.
+
+        :param model_type: Filter by model type. CWM_A is the only type currently emitted by this route.
+        :type model_type: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cwm_state_history_serialize(
+            model_type=model_type,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def list_cwm_state_history_with_http_info(
+        self,
+        model_type: Annotated[Optional[StrictStr], Field(description="Filter by model type. CWM_A is the only type currently emitted by this route.")] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[CWMStateListResponse]:
+        """List recent CWM state emissions
+
+        Read the process-local history of CWM-A emissions used for diagnostics.
+
+        :param model_type: Filter by model type. CWM_A is the only type currently emitted by this route.
+        :type model_type: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cwm_state_history_serialize(
+            model_type=model_type,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def list_cwm_state_history_without_preload_content(
+        self,
+        model_type: Annotated[Optional[StrictStr], Field(description="Filter by model type. CWM_A is the only type currently emitted by this route.")] = None,
+        limit: Optional[Annotated[int, Field(le=1000, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """List recent CWM state emissions
+
+        Read the process-local history of CWM-A emissions used for diagnostics.
+
+        :param model_type: Filter by model type. CWM_A is the only type currently emitted by this route.
+        :type model_type: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cwm_state_history_serialize(
+            model_type=model_type,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _list_cwm_state_history_serialize(
+        self,
+        model_type,
+        limit,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if model_type is not None:
+            
+            _query_params.append(('model_type', model_type))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'bearerAuth'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/state/cwm',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def list_persisted_cwm_states(
+        self,
+        types: Annotated[Optional[StrictStr], Field(description="Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).")] = None,
+        after_timestamp: Annotated[Optional[StrictStr], Field(description="ISO timestamp cutoff.")] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> CWMStateListResponse:
+        """List persisted CWM states
+
+        Read CWM records persisted in Neo4j.
+
+        :param types: Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).
+        :type types: str
+        :param after_timestamp: ISO timestamp cutoff.
+        :type after_timestamp: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_persisted_cwm_states_serialize(
+            types=types,
+            after_timestamp=after_timestamp,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+            '500': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def list_persisted_cwm_states_with_http_info(
+        self,
+        types: Annotated[Optional[StrictStr], Field(description="Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).")] = None,
+        after_timestamp: Annotated[Optional[StrictStr], Field(description="ISO timestamp cutoff.")] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[CWMStateListResponse]:
+        """List persisted CWM states
+
+        Read CWM records persisted in Neo4j.
+
+        :param types: Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).
+        :type types: str
+        :param after_timestamp: ISO timestamp cutoff.
+        :type after_timestamp: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_persisted_cwm_states_serialize(
+            types=types,
+            after_timestamp=after_timestamp,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+            '500': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def list_persisted_cwm_states_without_preload_content(
+        self,
+        types: Annotated[Optional[StrictStr], Field(description="Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).")] = None,
+        after_timestamp: Annotated[Optional[StrictStr], Field(description="ISO timestamp cutoff.")] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """List persisted CWM states
+
+        Read CWM records persisted in Neo4j.
+
+        :param types: Comma-separated CWM type filters (cwm_a, cwm_g, cwm_e).
+        :type types: str
+        :param after_timestamp: ISO timestamp cutoff.
+        :type after_timestamp: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_persisted_cwm_states_serialize(
+            types=types,
+            after_timestamp=after_timestamp,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "CWMStateListResponse",
+            '401': None,
+            '422': None,
+            '500': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _list_persisted_cwm_states_serialize(
+        self,
+        types,
+        after_timestamp,
+        limit,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if types is not None:
+            
+            _query_params.append(('types', types))
+            
+        if after_timestamp is not None:
+            
+            _query_params.append(('after_timestamp', after_timestamp))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'bearerAuth'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/cwm',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,

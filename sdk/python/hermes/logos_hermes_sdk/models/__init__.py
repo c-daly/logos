@@ -13,6 +13,7 @@
 """  # noqa: E501
 
 # import models into model package
+from logos_hermes_sdk.models.association_candidate import AssociationCandidate
 from logos_hermes_sdk.models.association_contribution import AssociationContribution
 from logos_hermes_sdk.models.association_detail import AssociationDetail
 from logos_hermes_sdk.models.association_mention import AssociationMention
@@ -37,6 +38,8 @@ from logos_hermes_sdk.models.llm_message import LLMMessage
 from logos_hermes_sdk.models.llm_request import LLMRequest
 from logos_hermes_sdk.models.llm_response import LLMResponse
 from logos_hermes_sdk.models.llm_usage import LLMUsage
+from logos_hermes_sdk.models.language_realization import LanguageRealization
+from logos_hermes_sdk.models.language_realization_request import LanguageRealizationRequest
 from logos_hermes_sdk.models.maintenance_detail import MaintenanceDetail
 from logos_hermes_sdk.models.receipt_detail import ReceiptDetail
 from logos_hermes_sdk.models.simple_nlp200_response import SimpleNlp200Response

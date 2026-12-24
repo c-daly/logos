@@ -2,6 +2,7 @@
 
 # import apis into api package
 from logos_sophia_sdk.api.cognitive_inspection_api import CognitiveInspectionApi
+from logos_sophia_sdk.api.conversation_api import ConversationApi
 from logos_sophia_sdk.api.planning_api import PlanningApi
 from logos_sophia_sdk.api.system_api import SystemApi
 from logos_sophia_sdk.api.world_model_api import WorldModelApi

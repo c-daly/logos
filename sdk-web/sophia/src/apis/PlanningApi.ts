@@ -45,7 +45,7 @@ export interface RunSimulationRequest {
 export class PlanningApi extends runtime.BaseAPI {
 
     /**
-     * Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records. 
+     * Generate and persist an ordered plan for the supplied goal.
      * Create plan
      */
     async createPlanRaw(requestParameters: CreatePlanRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PlanResponse>> {
@@ -85,7 +85,7 @@ export class PlanningApi extends runtime.BaseAPI {
     }
 
     /**
-     * Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records. 
+     * Generate and persist an ordered plan for the supplied goal.
      * Create plan
      */
     async createPlan(requestParameters: CreatePlanRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PlanResponse> {

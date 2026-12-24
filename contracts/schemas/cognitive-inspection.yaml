@@ -27,6 +27,105 @@ components:
       - media_type
       title: ArtifactReference
       type: object
+    AssociationCandidate:
+      additionalProperties: false
+      description: One actual decoded occurrence returned by the associative recall
+        pass.
+      properties:
+        event_id:
+          minLength: 1
+          title: Event Id
+          type: string
+        proposal_event_id:
+          default: null
+          title: Proposal Event Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        sequence:
+          exclusiveMinimum: 0
+          title: Sequence
+          type: integer
+        whole_digest:
+          minLength: 1
+          title: Whole Digest
+          type: string
+        material_members_digest:
+          default: null
+          title: Material Members Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        cue_members_digest:
+          default: null
+          title: Cue Members Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        conversation_id:
+          default: null
+          title: Conversation Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        request_id:
+          default: null
+          title: Request Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        source:
+          default: null
+          title: Source
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        role:
+          default: null
+          title: Role
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        disposition:
+          minLength: 1
+          title: Disposition
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+        extras:
+          default: []
+          items:
+            $ref: '#/components/schemas/BindingReference'
+          title: Extras
+          type: array
+        extras_truncated:
+          default: false
+          title: Extras Truncated
+          type: boolean
+        score:
+          default: null
+          title: Score
+          type:
+          - number
+          - 'null'
+      required:
+      - event_id
+      - sequence
+      - whole_digest
+      - disposition
+      title: AssociationCandidate
+      type: object
     AssociationContribution:
       additionalProperties: false
       description: Actual contribution from one decoded supporting occurrence.
@@ -200,6 +299,42 @@ components:
           type:
           - number
           - 'null'
+        candidates:
+          default: null
+          title: Candidates
+          items:
+            $ref: '#/components/schemas/AssociationCandidate'
+          type:
+          - array
+          - 'null'
+        candidates_truncated:
+          default: false
+          title: Candidates Truncated
+          type: boolean
+        candidates_omitted_count:
+          default: null
+          title: Candidates Omitted Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        recall_minimum:
+          default: null
+          title: Recall Minimum
+          type:
+          - number
+          - 'null'
+        score_availability:
+          anyOf:
+          - enum:
+            - available
+            - partial
+            - unavailable
+            - uninstrumented
+            type: string
+          - type: 'null'
+          default: null
+          title: Score Availability
       required:
       - kind
       - status
@@ -916,6 +1051,89 @@ components:
       - node_uuid
       title: GraphMention
       type: object
+    InspectionBrowsePage:
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: 1
+          default: 1
+          title: Schema Version
+          type: integer
+        items:
+          default: []
+          items:
+            $ref: '#/components/schemas/InspectionBrowseScope'
+          title: Items
+          type: array
+        next_cursor:
+          default: null
+          title: Next Cursor
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        high_watermark:
+          default: null
+          title: High Watermark
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        availability:
+          default: available
+          enum:
+          - available
+          - partial
+          - unavailable
+          - uninstrumented
+          title: Availability
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+      title: InspectionBrowsePage
+      type: object
+    InspectionBrowseScope:
+      additionalProperties: false
+      description: One browsable life, conversation or request and its owned evidence
+        summary.
+      properties:
+        kind:
+          enum:
+          - life
+          - conversation
+          - request
+          title: Kind
+          type: string
+        id:
+          minLength: 1
+          title: Id
+          type: string
+        life_id:
+          default: null
+          title: Life Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        conversation_id:
+          default: null
+          title: Conversation Id
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        summary:
+          $ref: '#/components/schemas/InspectionScopeSummary'
+      required:
+      - kind
+      - id
+      - summary
+      title: InspectionBrowseScope
+      type: object
     InspectionPage:
       additionalProperties: false
       properties:
@@ -1195,6 +1413,294 @@ components:
           - string
           - 'null'
       title: InspectionScopePage
+      type: object
+    InspectionScopeSummary:
+      additionalProperties: false
+      description: Counts of owned journal metadata through a captured admission watermark.
+      properties:
+        through_sequence:
+          minimum: 0
+          title: Through Sequence
+          type: integer
+        occurrence_count:
+          minimum: 0
+          title: Occurrence Count
+          type: integer
+        completed_count:
+          minimum: 0
+          title: Completed Count
+          type: integer
+        first_sequence:
+          default: null
+          title: First Sequence
+          exclusiveMinimum: 0
+          type:
+          - integer
+          - 'null'
+        last_sequence:
+          default: null
+          title: Last Sequence
+          exclusiveMinimum: 0
+          type:
+          - integer
+          - 'null'
+        first_occurred_at:
+          default: null
+          title: First Occurred At
+          format: date-time
+          type:
+          - string
+          - 'null'
+        last_occurred_at:
+          default: null
+          title: Last Occurred At
+          format: date-time
+          type:
+          - string
+          - 'null'
+        conversation_count:
+          minimum: 0
+          title: Conversation Count
+          type: integer
+        request_count:
+          minimum: 0
+          title: Request Count
+          type: integer
+        indexed_count:
+          minimum: 0
+          title: Indexed Count
+          type: integer
+        role_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Role Counts
+          type: object
+        experience_kind_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Experience Kind Counts
+          type: object
+        source_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Source Counts
+          type: object
+        counts_truncated:
+          default: false
+          title: Counts Truncated
+          type: boolean
+        association_query_count:
+          minimum: 0
+          title: Association Query Count
+          type: integer
+        association_status_counts:
+          additionalProperties:
+            minimum: 0
+            type: integer
+          title: Association Status Counts
+          type: object
+        graph_annotation_count:
+          minimum: 0
+          title: Graph Annotation Count
+          type: integer
+        graph_result_count:
+          minimum: 0
+          title: Graph Result Count
+          type: integer
+        graph_stored_node_count:
+          minimum: 0
+          title: Graph Stored Node Count
+          type: integer
+        graph_stored_edge_count:
+          minimum: 0
+          title: Graph Stored Edge Count
+          type: integer
+      required:
+      - through_sequence
+      - occurrence_count
+      - completed_count
+      - conversation_count
+      - request_count
+      - indexed_count
+      - role_counts
+      - experience_kind_counts
+      - source_counts
+      - association_query_count
+      - association_status_counts
+      - graph_annotation_count
+      - graph_result_count
+      - graph_stored_node_count
+      - graph_stored_edge_count
+      title: InspectionScopeSummary
+      type: object
+    InspectionVector:
+      additionalProperties: false
+      description: A single actual vector selected from a verified retained occurrence.
+      properties:
+        kind:
+          enum:
+          - outer_whole
+          - material_whole
+          - material_member
+          - cue_member
+          - time
+          title: Kind
+          type: string
+        index:
+          minimum: 0
+          title: Index
+          type: integer
+        width:
+          exclusiveMinimum: 0
+          maximum: 2048
+          title: Width
+          type: integer
+        dtype:
+          minLength: 1
+          title: Dtype
+          type: string
+        digest:
+          minLength: 1
+          title: Digest
+          type: string
+        real:
+          items:
+            type: number
+          title: Real
+          type: array
+        imaginary:
+          default: null
+          title: Imaginary
+          items:
+            type: number
+          type:
+          - array
+          - 'null'
+      required:
+      - kind
+      - index
+      - width
+      - dtype
+      - digest
+      - real
+      title: InspectionVector
+      type: object
+    InspectionVectorReadback:
+      additionalProperties: false
+      description: Verified occurrence composition and one selected vector, with bounded
+        wire output.
+      else:
+        properties:
+          availability:
+            not:
+              const: available
+          vector:
+            type: 'null'
+      if:
+        properties:
+          source:
+            const: verified_retained
+      properties:
+        schema_version:
+          const: 1
+          default: 1
+          title: Schema Version
+          type: integer
+        record_id:
+          minLength: 1
+          title: Record Id
+          type: string
+        correlation:
+          $ref: '#/components/schemas/CognitiveCorrelation'
+        availability:
+          enum:
+          - available
+          - partial
+          - unavailable
+          - uninstrumented
+          title: Availability
+          type: string
+        reason:
+          default: null
+          title: Reason
+          type:
+          - string
+          - 'null'
+        source:
+          enum:
+          - verified_retained
+          - unavailable
+          title: Source
+          type: string
+        codec_version:
+          default: null
+          title: Codec Version
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        outer_whole_digest:
+          default: null
+          title: Outer Whole Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        material_whole_digest:
+          default: null
+          title: Material Whole Digest
+          minLength: 1
+          type:
+          - string
+          - 'null'
+        material_member_count:
+          default: null
+          title: Material Member Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        cue_member_count:
+          default: null
+          title: Cue Member Count
+          minimum: 0
+          type:
+          - integer
+          - 'null'
+        vector:
+          anyOf:
+          - $ref: '#/components/schemas/InspectionVector'
+          - type: 'null'
+          default: null
+      required:
+      - record_id
+      - correlation
+      - availability
+      - source
+      then:
+        properties:
+          availability:
+            const: available
+          outer_whole_digest:
+            type: string
+          material_whole_digest:
+            type: string
+          material_member_count:
+            type: integer
+          cue_member_count:
+            type: integer
+          vector:
+            type: object
+        required:
+        - outer_whole_digest
+        - material_whole_digest
+        - material_member_count
+        - cue_member_count
+        - vector
+      title: InspectionVectorReadback
       type: object
     JsonValue: {}
     MaintenanceDetail:

@@ -12,10 +12,12 @@ from pydantic.json_schema import models_json_schema
 
 from logos_observability.cognition import (
     BaselineRun,
+    InspectionBrowsePage,
     InspectionPage,
     InspectionReadback,
     InspectionRecord,
     InspectionScopePage,
+    InspectionVectorReadback,
 )
 
 _BEGIN = "    # BEGIN GENERATED COGNITIVE INSPECTION SCHEMAS"
@@ -56,10 +58,12 @@ def contract_document() -> dict[str, Any]:
             (model, "validation")
             for model in (
                 BaselineRun,
+                InspectionBrowsePage,
                 InspectionPage,
                 InspectionReadback,
                 InspectionRecord,
                 InspectionScopePage,
+                InspectionVectorReadback,
             )
         ],
         ref_template=_REFERENCE + "{model}",
@@ -91,7 +95,15 @@ def service_components(service: str) -> dict[str, Any]:
     components = contract_document()["components"]["schemas"]
     names = {"InspectionPage", "InspectionRecord"}
     if service == "sophia":
-        names.update({"InspectionReadback", "InspectionScopePage", "BaselineRun"})
+        names.update(
+            {
+                "InspectionReadback",
+                "InspectionScopePage",
+                "BaselineRun",
+                "InspectionBrowsePage",
+                "InspectionVectorReadback",
+            }
+        )
     elif service != "hermes":
         raise ValueError(f"unsupported inspection service: {service}")
 

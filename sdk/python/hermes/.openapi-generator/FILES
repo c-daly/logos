@@ -4,6 +4,7 @@
 .openapi-generator-ignore
 .travis.yml
 README.md
+docs/AssociationCandidate.md
 docs/AssociationContribution.md
 docs/AssociationDetail.md
 docs/AssociationMention.md
@@ -30,6 +31,9 @@ docs/LLMMessage.md
 docs/LLMRequest.md
 docs/LLMResponse.md
 docs/LLMUsage.md
+docs/LanguageRealization.md
+docs/LanguageRealizationApi.md
+docs/LanguageRealizationRequest.md
 docs/MaintenanceDetail.md
 docs/ReceiptDetail.md
 docs/SimpleNlp200Response.md
@@ -43,11 +47,13 @@ logos_hermes_sdk/__init__.py
 logos_hermes_sdk/api/__init__.py
 logos_hermes_sdk/api/cognitive_inspection_api.py
 logos_hermes_sdk/api/default_api.py
+logos_hermes_sdk/api/language_realization_api.py
 logos_hermes_sdk/api_client.py
 logos_hermes_sdk/api_response.py
 logos_hermes_sdk/configuration.py
 logos_hermes_sdk/exceptions.py
 logos_hermes_sdk/models/__init__.py
+logos_hermes_sdk/models/association_candidate.py
 logos_hermes_sdk/models/association_contribution.py
 logos_hermes_sdk/models/association_detail.py
 logos_hermes_sdk/models/association_mention.py
@@ -67,6 +73,8 @@ logos_hermes_sdk/models/graph_detail.py
 logos_hermes_sdk/models/graph_mention.py
 logos_hermes_sdk/models/inspection_page.py
 logos_hermes_sdk/models/inspection_record.py
+logos_hermes_sdk/models/language_realization.py
+logos_hermes_sdk/models/language_realization_request.py
 logos_hermes_sdk/models/llm_choice.py
 logos_hermes_sdk/models/llm_message.py
 logos_hermes_sdk/models/llm_request.py
@@ -88,6 +96,7 @@ setup.cfg
 setup.py
 test-requirements.txt
 test/__init__.py
+test/test_association_candidate.py
 test/test_association_contribution.py
 test/test_association_detail.py
 test/test_association_mention.py
@@ -109,6 +118,9 @@ test/test_graph_detail.py
 test/test_graph_mention.py
 test/test_inspection_page.py
 test/test_inspection_record.py
+test/test_language_realization.py
+test/test_language_realization_api.py
+test/test_language_realization_request.py
 test/test_llm_choice.py
 test/test_llm_message.py
 test/test_llm_request.py

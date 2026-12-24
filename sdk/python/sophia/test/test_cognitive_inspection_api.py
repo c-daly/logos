@@ -26,10 +26,24 @@ class TestCognitiveInspectionApi(unittest.TestCase):
     def tearDown(self) -> None:
         pass
 
+    def test_browse_cognitive_scopes(self) -> None:
+        """Test case for browse_cognitive_scopes
+
+        Browse retained lives, conversations and requests
+        """
+        pass
+
     def test_get_cognitive_event(self) -> None:
         """Test case for get_cognitive_event
 
         Read an observed cognitive stage
+        """
+        pass
+
+    def test_list_cognitive_interactions(self) -> None:
+        """Test case for list_cognitive_interactions
+
+        Browse recorded HCG and associative interactions
         """
         pass
 
@@ -51,6 +65,13 @@ class TestCognitiveInspectionApi(unittest.TestCase):
         """Test case for read_cognitive_event_material
 
         Read back identified retained material
+        """
+        pass
+
+    def test_read_cognitive_event_vector(self) -> None:
+        """Test case for read_cognitive_event_vector
+
+        Read one actual retained vector
         """
         pass
 

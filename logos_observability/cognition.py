@@ -166,6 +166,28 @@ class AssociationContribution(BaseModel):
     mentions: tuple[AssociationMention, ...] = ()
 
 
+class AssociationCandidate(BaseModel):
+    """One actual decoded occurrence returned by the associative recall pass."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    event_id: Identifier
+    proposal_event_id: Identifier | None = None
+    sequence: Sequence
+    whole_digest: Identifier
+    material_members_digest: Identifier | None = None
+    cue_members_digest: Identifier | None = None
+    conversation_id: Identifier | None = None
+    request_id: Identifier | None = None
+    source: Identifier | None = None
+    role: Identifier | None = None
+    disposition: Identifier
+    reason: str | None = None
+    extras: tuple[BindingReference, ...] = ()
+    extras_truncated: bool = False
+    score: FiniteFloat | None = None
+
+
 class AssociationDetail(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -188,6 +210,11 @@ class AssociationDetail(BaseModel):
     qualification_rule: str | None = None
     evidence_truncated: bool = False
     duration_ms: FiniteFloat | None = None
+    candidates: tuple[AssociationCandidate, ...] | None = None
+    candidates_truncated: bool = False
+    candidates_omitted_count: Count | None = None
+    recall_minimum: FiniteFloat | None = None
+    score_availability: Availability | None = None
 
 
 class ContextDetail(BaseModel):
@@ -318,6 +345,194 @@ class InspectionScopePage(BaseModel):
     next_cursor: Identifier | None = None
     availability: Availability = "available"
     reason: str | None = None
+
+
+class InspectionScopeSummary(BaseModel):
+    """Counts of owned journal metadata through a captured admission watermark."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    through_sequence: Count
+    occurrence_count: Count
+    completed_count: Count
+    first_sequence: Sequence | None = None
+    last_sequence: Sequence | None = None
+    first_occurred_at: AwareDatetime | None = None
+    last_occurred_at: AwareDatetime | None = None
+    conversation_count: Count
+    request_count: Count
+    indexed_count: Count
+    role_counts: dict[str, Count]
+    experience_kind_counts: dict[str, Count]
+    source_counts: dict[str, Count]
+    counts_truncated: bool = False
+    association_query_count: Count
+    association_status_counts: dict[str, Count]
+    graph_annotation_count: Count
+    graph_result_count: Count
+    graph_stored_node_count: Count
+    graph_stored_edge_count: Count
+
+    @model_validator(mode="after")
+    def verify_summary_counts(self) -> InspectionScopeSummary:
+        if (
+            self.completed_count > self.occurrence_count
+            or self.indexed_count > self.occurrence_count
+            or self.association_query_count > self.occurrence_count
+            or sum(self.association_status_counts.values())
+            > self.association_query_count
+            or self.graph_annotation_count > self.occurrence_count
+            or self.graph_result_count > self.graph_annotation_count
+        ):
+            raise ValueError("scope summary counts disagree with their coverage")
+        if (self.first_sequence is None) != (self.last_sequence is None):
+            raise ValueError("scope sequence range must be complete when present")
+        if self.first_sequence is not None and self.last_sequence is not None:
+            if not self.first_sequence <= self.last_sequence <= self.through_sequence:
+                raise ValueError("scope sequence range disagrees with watermark")
+        return self
+
+
+class InspectionBrowseScope(BaseModel):
+    """One browsable life, conversation or request and its owned evidence summary."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: ScopeKind
+    id: Identifier
+    life_id: Identifier | None = None
+    conversation_id: Identifier | None = None
+    summary: InspectionScopeSummary
+
+
+class InspectionBrowsePage(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal[1] = 1
+    items: tuple[InspectionBrowseScope, ...] = ()
+    next_cursor: Identifier | None = None
+    high_watermark: Count | None = None
+    availability: Availability = "available"
+    reason: str | None = None
+
+
+VectorKind = Literal[
+    "outer_whole", "material_whole", "material_member", "cue_member", "time"
+]
+
+
+class InspectionVector(BaseModel):
+    """A single actual vector selected from a verified retained occurrence."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: VectorKind
+    index: Count
+    width: Annotated[int, Field(gt=0, le=2048)]
+    dtype: Identifier
+    digest: Identifier
+    real: tuple[FiniteFloat, ...]
+    imaginary: tuple[FiniteFloat, ...] | None = None
+
+    @model_validator(mode="after")
+    def verify_coordinates(self) -> InspectionVector:
+        if len(self.real) != self.width or (
+            self.imaginary is not None and len(self.imaginary) != self.width
+        ):
+            raise ValueError("vector coordinates disagree with width")
+        if (self.imaginary is not None) != self.dtype.startswith("complex"):
+            raise ValueError("complex coordinates disagree with dtype")
+        if self.kind in ("outer_whole", "material_whole", "time") and self.index != 0:
+            raise ValueError("whole and time representations must use index zero")
+        return self
+
+
+class InspectionVectorReadback(BaseModel):
+    """Verified occurrence composition and one selected vector, with bounded wire output."""
+
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        json_schema_extra={
+            "if": {"properties": {"source": {"const": "verified_retained"}}},
+            "then": {
+                "required": [
+                    "outer_whole_digest",
+                    "material_whole_digest",
+                    "material_member_count",
+                    "cue_member_count",
+                    "vector",
+                ],
+                "properties": {
+                    "availability": {"const": "available"},
+                    "outer_whole_digest": {"type": "string"},
+                    "material_whole_digest": {"type": "string"},
+                    "material_member_count": {"type": "integer"},
+                    "cue_member_count": {"type": "integer"},
+                    "vector": {"type": "object"},
+                },
+            },
+            "else": {
+                "properties": {
+                    "availability": {"not": {"const": "available"}},
+                    "vector": {"type": "null"},
+                },
+            },
+        },
+    )
+
+    schema_version: Literal[1] = 1
+    record_id: Identifier
+    correlation: CognitiveCorrelation
+    availability: Availability
+    reason: str | None = None
+    source: Literal["verified_retained", "unavailable"]
+    codec_version: Identifier | None = None
+    outer_whole_digest: Identifier | None = None
+    material_whole_digest: Identifier | None = None
+    material_member_count: Count | None = None
+    cue_member_count: Count | None = None
+    vector: InspectionVector | None = None
+
+    @model_validator(mode="after")
+    def verify_source(self) -> InspectionVectorReadback:
+        if self.source == "verified_retained" and (
+            self.availability != "available"
+            or self.vector is None
+            or self.outer_whole_digest is None
+            or self.material_whole_digest is None
+            or self.material_member_count is None
+            or self.cue_member_count is None
+        ):
+            raise ValueError(
+                "verified vector readback requires actual occurrence material"
+            )
+        if self.source == "unavailable" and (
+            self.availability == "available" or self.vector is not None
+        ):
+            raise ValueError("unavailable vector readback cannot supply a vector")
+        if self.vector is not None:
+            if (
+                self.vector.kind == "outer_whole"
+                and self.vector.digest != self.outer_whole_digest
+            ):
+                raise ValueError("outer vector digest disagrees with occurrence")
+            if (
+                self.vector.kind == "material_whole"
+                and self.vector.digest != self.material_whole_digest
+            ):
+                raise ValueError("material vector digest disagrees with occurrence")
+            if self.vector.kind == "material_member" and (
+                self.material_member_count is None
+                or self.vector.index >= self.material_member_count
+            ):
+                raise ValueError("material member lies outside occurrence")
+            if self.vector.kind == "cue_member" and (
+                self.cue_member_count is None
+                or self.vector.index >= self.cue_member_count
+            ):
+                raise ValueError("cue member lies outside occurrence")
+        return self
 
 
 class InspectionReadback(BaseModel):

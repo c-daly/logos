@@ -19,6 +19,7 @@ __version__ = "0.1.0"
 # Define package exports
 __all__ = [
     "CognitiveInspectionApi",
+    "LanguageRealizationApi",
     "DefaultApi",
     "ApiResponse",
     "ApiClient",
@@ -29,6 +30,7 @@ __all__ = [
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
+    "AssociationCandidate",
     "AssociationContribution",
     "AssociationDetail",
     "AssociationMention",
@@ -53,6 +55,8 @@ __all__ = [
     "LLMRequest",
     "LLMResponse",
     "LLMUsage",
+    "LanguageRealization",
+    "LanguageRealizationRequest",
     "MaintenanceDetail",
     "ReceiptDetail",
     "SimpleNlp200Response",
@@ -65,6 +69,7 @@ __all__ = [
 
 # import apis into sdk package
 from logos_hermes_sdk.api.cognitive_inspection_api import CognitiveInspectionApi as CognitiveInspectionApi
+from logos_hermes_sdk.api.language_realization_api import LanguageRealizationApi as LanguageRealizationApi
 from logos_hermes_sdk.api.default_api import DefaultApi as DefaultApi
 
 # import ApiClient
@@ -79,6 +84,7 @@ from logos_hermes_sdk.exceptions import ApiAttributeError as ApiAttributeError
 from logos_hermes_sdk.exceptions import ApiException as ApiException
 
 # import models into sdk package
+from logos_hermes_sdk.models.association_candidate import AssociationCandidate as AssociationCandidate
 from logos_hermes_sdk.models.association_contribution import AssociationContribution as AssociationContribution
 from logos_hermes_sdk.models.association_detail import AssociationDetail as AssociationDetail
 from logos_hermes_sdk.models.association_mention import AssociationMention as AssociationMention
@@ -103,6 +109,8 @@ from logos_hermes_sdk.models.llm_message import LLMMessage as LLMMessage
 from logos_hermes_sdk.models.llm_request import LLMRequest as LLMRequest
 from logos_hermes_sdk.models.llm_response import LLMResponse as LLMResponse
 from logos_hermes_sdk.models.llm_usage import LLMUsage as LLMUsage
+from logos_hermes_sdk.models.language_realization import LanguageRealization as LanguageRealization
+from logos_hermes_sdk.models.language_realization_request import LanguageRealizationRequest as LanguageRealizationRequest
 from logos_hermes_sdk.models.maintenance_detail import MaintenanceDetail as MaintenanceDetail
 from logos_hermes_sdk.models.receipt_detail import ReceiptDetail as ReceiptDetail
 from logos_hermes_sdk.models.simple_nlp200_response import SimpleNlp200Response as SimpleNlp200Response

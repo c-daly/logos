@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from logos_observability.cognition import (
     ArtifactReference,
+    AssociationCandidate,
     AssociationDetail,
     AssociationSupport,
     BaselineRun,
@@ -23,10 +24,15 @@ from logos_observability.cognition import (
     DeliveryDetail,
     EvidenceReference,
     GraphDetail,
+    InspectionBrowsePage,
+    InspectionBrowseScope,
     InspectionDetail,
     InspectionPage,
     InspectionReadback,
     InspectionRecord,
+    InspectionScopeSummary,
+    InspectionVector,
+    InspectionVectorReadback,
     MaintenanceDetail,
     Measurement,
     ReceiptDetail,
@@ -80,7 +86,10 @@ def test_new_routes_read_evidence_with_bounded_queries_and_authentication(
         expected.update(
             {
                 "/diagnostics/cognition/scopes": "InspectionScopePage",
+                "/diagnostics/cognition/browse": "InspectionBrowsePage",
+                "/diagnostics/cognition/interactions": "InspectionPage",
                 "/diagnostics/cognition/events/{record_id}/readback": "InspectionReadback",
+                "/diagnostics/cognition/events/{record_id}/vectors": "InspectionVectorReadback",
             }
         )
     for path, response in expected.items():
@@ -200,6 +209,104 @@ def test_readback_provenance_and_availability_are_separate() -> None:
     )
 
 
+def test_browse_and_complex_vector_roundtrip_in_generated_sophia_sdk(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "sdk/python/sophia"))
+    sdk = import_module("logos_sophia_sdk.models")
+    summary = InspectionScopeSummary(
+        through_sequence=8,
+        occurrence_count=3,
+        completed_count=3,
+        first_sequence=2,
+        last_sequence=8,
+        first_occurred_at=datetime(2026, 12, 23, tzinfo=UTC),
+        conversation_count=1,
+        request_count=2,
+        indexed_count=3,
+        role_counts={"user": 1},
+        experience_kind_counts={"observation": 1},
+        source_counts={"hermes": 1},
+        association_query_count=1,
+        association_status_counts={"accepted": 1},
+        graph_annotation_count=1,
+        graph_result_count=1,
+        graph_stored_node_count=2,
+        graph_stored_edge_count=1,
+    )
+    page = InspectionBrowsePage(
+        high_watermark=8,
+        items=(
+            InspectionBrowseScope(
+                kind="conversation", id="c", life_id="life", summary=summary
+            ),
+        ),
+    )
+    generated = sdk.InspectionBrowsePage.from_json(page.model_dump_json())
+    _validator("InspectionBrowsePage").validate(generated.to_dict())
+    assert InspectionBrowsePage.model_validate_json(generated.to_json()) == page
+    vector = InspectionVector(
+        kind="outer_whole",
+        index=0,
+        width=2048,
+        dtype="complex64",
+        digest="whole",
+        real=(0.25,) * 2048,
+        imaginary=(-0.75,) * 2048,
+    )
+    readback = InspectionVectorReadback(
+        record_id="event",
+        correlation=CognitiveCorrelation(life_id="life"),
+        availability="available",
+        source="verified_retained",
+        outer_whole_digest="whole",
+        material_whole_digest="material",
+        material_member_count=3,
+        cue_member_count=1,
+        vector=vector,
+    )
+    generated_vector = sdk.InspectionVectorReadback.from_json(
+        readback.model_dump_json()
+    )
+    _validator("InspectionVectorReadback").validate(generated_vector.to_dict())
+    assert (
+        InspectionVectorReadback.model_validate_json(generated_vector.to_json())
+        == readback
+    )
+    with pytest.raises(ValidationError, match="coordinates"):
+        InspectionVector(
+            kind="outer_whole",
+            index=0,
+            width=2048,
+            dtype="complex64",
+            digest="x",
+            real=(0.0,),
+        )
+
+
+def test_historical_absence_and_measured_empty_association_candidates_differ() -> None:
+    old = AssociationDetail(status="miss")
+    empty = AssociationDetail(
+        status="miss",
+        candidates=(),
+        recall_minimum=0.999999,
+        score_availability="unavailable",
+    )
+    assert old.candidates is None and empty.candidates == ()
+    candidate = AssociationCandidate(
+        event_id="older",
+        sequence=7,
+        whole_digest="digest",
+        disposition="excluded_conversation",
+    )
+    observed = AssociationDetail(
+        status="miss", candidates=(candidate,), score_availability="unavailable"
+    )
+    assert observed.candidates is not None
+    assert observed.candidates[0].score is None
+    _validator("AssociationDetail").validate(observed.model_dump(mode="json"))
+
+
 def test_exported_readback_schema_enforces_provenance_conditions() -> None:
     validator = _validator("InspectionReadback")
     common = {"record_id": "record", "correlation": {}}
@@ -227,6 +334,44 @@ def test_exported_readback_schema_enforces_provenance_conditions() -> None:
     assert not validator.is_valid({**verified, "availability": "partial"})
     assert not validator.is_valid({**unavailable, "content": {"unverified": True}})
     assert not validator.is_valid({**unavailable, "availability": "available"})
+
+
+def test_exported_vector_schema_enforces_provenance_conditions() -> None:
+    validator = _validator("InspectionVectorReadback")
+    common = {"record_id": "record", "correlation": {}}
+    vector = {
+        "kind": "outer_whole",
+        "index": 0,
+        "width": 1,
+        "dtype": "float32",
+        "digest": "outer",
+        "real": [0.25],
+    }
+    composition = {
+        "outer_whole_digest": "outer",
+        "material_whole_digest": "material",
+        "material_member_count": 0,
+        "cue_member_count": 0,
+        "vector": vector,
+    }
+    verified = {
+        **common,
+        **composition,
+        "source": "verified_retained",
+        "availability": "available",
+    }
+    unavailable = {**common, "source": "unavailable", "availability": "unavailable"}
+    assert validator.is_valid(verified)
+    assert validator.is_valid(unavailable)
+    assert validator.is_valid({**unavailable, "vector": None})
+    for field in composition:
+        assert not validator.is_valid({**verified, field: None})
+        assert not validator.is_valid(
+            {key: value for key, value in verified.items() if key != field}
+        )
+    assert not validator.is_valid({**verified, "availability": "partial"})
+    assert not validator.is_valid({**unavailable, "availability": "available"})
+    assert not validator.is_valid({**unavailable, "vector": vector})
 
 
 def test_new_optional_fields_preserve_existing_sdk_array_item_types(

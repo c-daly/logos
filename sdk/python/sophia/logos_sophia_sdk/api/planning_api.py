@@ -58,7 +58,7 @@ class PlanningApi:
     ) -> PlanResponse:
         """Create plan
 
-        Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records. 
+        Generate and persist an ordered plan for the supplied goal.
 
         :param plan_request: (required)
         :type plan_request: PlanRequest
@@ -94,10 +94,10 @@ class PlanningApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '201': "PlanResponse",
-            '400': None,
             '401': None,
             '422': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -129,7 +129,7 @@ class PlanningApi:
     ) -> ApiResponse[PlanResponse]:
         """Create plan
 
-        Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records. 
+        Generate and persist an ordered plan for the supplied goal.
 
         :param plan_request: (required)
         :type plan_request: PlanRequest
@@ -165,10 +165,10 @@ class PlanningApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '201': "PlanResponse",
-            '400': None,
             '401': None,
             '422': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -200,7 +200,7 @@ class PlanningApi:
     ) -> RESTResponseType:
         """Create plan
 
-        Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records. 
+        Generate and persist an ordered plan for the supplied goal.
 
         :param plan_request: (required)
         :type plan_request: PlanRequest
@@ -236,10 +236,10 @@ class PlanningApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '201': "PlanResponse",
-            '400': None,
             '401': None,
             '422': None,
             '500': None,
+            '503': None,
         }
         response_data = self.api_client.call_api(
             *_param,
