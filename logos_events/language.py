@@ -17,10 +17,10 @@ from uuid import NAMESPACE_URL, uuid5
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
-    field_validator,
     model_validator,
 )
 
@@ -38,6 +38,16 @@ Sequence = Annotated[int, Field(gt=0)]
 Generation = Annotated[str, StringConstraints(pattern=r"^[0-9]{20}:[0-9a-f]{64}:00$")]
 LiteralValue = Annotated[str, StringConstraints(max_length=4096)] | int | float | bool
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _require_integer_version(value: object) -> object:
+    # Pydantic's literal comparison treats True and 1.0 as equal to 1.
+    if type(value) is not int:  # noqa: E721
+        raise ValueError("wire version must be an integer")
+    return value
+
+
+WireVersion = Annotated[Literal[1], BeforeValidator(_require_integer_version)]
 
 
 def _canonical(value: object) -> str:
@@ -162,15 +172,8 @@ class SharedMentionIntent(_WireModel):
 class CommunicativeIntent(_WireModel):
     """An optional caller-supplied question shape, with no proposed answer."""
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     query: Annotated[RelationIntent | SharedMentionIntent, Field(discriminator="kind")]
-
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("communicative intent version must be an integer")
-        return value
 
 
 class EntityTerm(_WireModel):
@@ -269,7 +272,7 @@ LanguageAct = Annotated[InformAct | AbstainAct | DeferAct, Field(discriminator="
 class LanguageDecision(_WireModel):
     """A request-bound selection of meaning, abstention or deferral."""
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     decision_id: Identifier
     life_id: Identifier
     conversation_id: Identifier
@@ -281,13 +284,6 @@ class LanguageDecision(_WireModel):
     supersedes: Identifier | None = None
     act: LanguageAct
     evidence: Annotated[tuple[Evidence, ...], Field(max_length=64)] = ()
-
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("language decision version must be an integer")
-        return value
 
     @model_validator(mode="after")
     def validate_decision(self) -> LanguageDecision:
@@ -348,7 +344,7 @@ class LanguageDecision(_WireModel):
 class LanguageRealizationRequest(_WireModel):
     """Carry selected meaning without changing its canonical lexical form."""
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     decision_json: Annotated[
         str, StringConstraints(min_length=1, max_length=MAX_DECISION_BYTES)
     ] = Field(
@@ -357,13 +353,6 @@ class LanguageRealizationRequest(_WireModel):
             "timestamp, numeric spelling and Unicode character for the decision digest."
         )
     )
-
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("language realization request version must be an integer")
-        return value
 
     @model_validator(mode="after")
     def validate_decision_json(self) -> LanguageRealizationRequest:
@@ -390,7 +379,7 @@ class LanguageRealizationRequest(_WireModel):
 class LanguageRealization(_WireModel):
     """Linguistic realization of a selected decision, with source identity."""
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     decision_id: Identifier
     decision_digest: Digest
     renderer_version: Identifier
@@ -401,13 +390,6 @@ class LanguageRealization(_WireModel):
         ),
     ]
 
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("language realization version must be an integer")
-        return value
-
 
 class FollowupCommunication(_WireModel):
     """Sophia's selected action to communicate an initial informative decision.
@@ -417,7 +399,7 @@ class FollowupCommunication(_WireModel):
     the selected action are separate events.
     """
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     action_id: Identifier
     decision: LanguageDecision
     decision_sequence: Sequence
@@ -425,13 +407,6 @@ class FollowupCommunication(_WireModel):
     foreground_output_sequence: Sequence
     based_on_sequence: Sequence
     selected_at: AwareDatetime
-
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("follow-up communication version must be an integer")
-        return value
 
     @model_validator(mode="after")
     def validate_action(self) -> FollowupCommunication:
@@ -512,20 +487,13 @@ class ConversationUtterance(_WireModel):
 class ConversationMessagePage(_WireModel):
     """Read-only page of completed utterances within one continuing life."""
 
-    version: Literal[1] = 1
+    version: WireVersion = 1
     life_id: Identifier
     conversation_id: Identifier
     through_sequence: Annotated[int, Field(ge=0)]
     next_sequence: Annotated[int, Field(ge=0)]
     has_more: bool
     messages: Annotated[tuple[ConversationUtterance, ...], Field(max_length=100)]
-
-    @field_validator("version", mode="before")
-    @classmethod
-    def validate_version(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("conversation message page version must be an integer")
-        return value
 
     @model_validator(mode="after")
     def validate_page(self) -> ConversationMessagePage:
