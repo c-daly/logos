@@ -1,5 +1,6 @@
 """Check SDK decoding of Sophia's current state, plans and CWM history."""
 
+import json
 from importlib import import_module
 from pathlib import Path
 from types import ModuleType
@@ -97,7 +98,8 @@ def test_state_is_current_snapshot(
     assert result.state == state
     assert result.state_id == "current_state"
     assert result.timestamp.isoformat() == TIMESTAMP
-    validate_wire(contract, response_schema, result.to_dict())
+    assert result.to_dict()["timestamp"] == result.timestamp
+    validate_wire(contract, response_schema, json.loads(result.to_json()))
     assert sdk.StateResponse.from_json(result.to_json()) == result
 
 

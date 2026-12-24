@@ -53,8 +53,7 @@ def normalize() -> None:
     for service in ("sophia", "hermes"):
         python_dir = ROOT / f"sdk/python/{service}/logos_{service}_sdk/models"
         typescript_dir = ROOT / f"sdk-web/{service}/src/models"
-        models = [*names, "StateResponse"] if service == "sophia" else names
-        for name in models:
+        for name in names:
             snake_name = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
             python_file = python_dir / f"{snake_name}.py"
             if python_file.exists():
@@ -78,7 +77,7 @@ def normalize() -> None:
                 python_file.write_text(text, encoding="utf-8")
 
             typescript_file = typescript_dir / f"{name}.ts"
-            if name in names and typescript_file.exists():
+            if typescript_file.exists():
                 text = typescript_file.read_text(encoding="utf-8")
                 text = re.sub(
                     r"^\s*\.\.\.(?:json|value),\n", "\n", text, flags=re.MULTILINE
@@ -87,6 +86,16 @@ def normalize() -> None:
                     r"^    \[key: string\]: any \| any;\n", "", text, flags=re.MULTILINE
                 )
                 typescript_file.write_text(text, encoding="utf-8")
+
+    # Apollo uses the Python values from StateResponse.to_dict(). Serialize
+    # timestamps only when that model is requested as JSON.
+    snapshot = ROOT / "sdk/python/sophia/logos_sophia_sdk/models/state_response.py"
+    text = snapshot.read_text(encoding="utf-8")
+    original = "return json.dumps(self.to_dict())"
+    corrected = "return self.model_dump_json(by_alias=True, exclude_none=True)"
+    if original not in text and corrected not in text:
+        raise RuntimeError(f"unexpected JSON serialization template: {snapshot}")
+    snapshot.write_text(text.replace(original, corrected), encoding="utf-8")
 
 
 if __name__ == "__main__":
