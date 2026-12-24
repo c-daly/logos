@@ -2571,6 +2571,17 @@ components:
       additionalProperties: false
       description: Verified occurrence composition and one selected vector, with bounded
         wire output.
+      else:
+        properties:
+          availability:
+            not:
+              const: available
+          vector:
+            type: 'null'
+      if:
+        properties:
+          source:
+            const: verified_retained
       properties:
         schema_version:
           const: 1
@@ -2648,6 +2659,26 @@ components:
       - correlation
       - availability
       - source
+      then:
+        properties:
+          availability:
+            const: available
+          outer_whole_digest:
+            type: string
+          material_whole_digest:
+            type: string
+          material_member_count:
+            type: integer
+          cue_member_count:
+            type: integer
+          vector:
+            type: object
+        required:
+        - outer_whole_digest
+        - material_whole_digest
+        - material_member_count
+        - cue_member_count
+        - vector
       title: InspectionVectorReadback
       type: object
     JsonValue: {}

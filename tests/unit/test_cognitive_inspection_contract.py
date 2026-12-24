@@ -335,6 +335,44 @@ def test_exported_readback_schema_enforces_provenance_conditions() -> None:
     assert not validator.is_valid({**unavailable, "availability": "available"})
 
 
+def test_exported_vector_schema_enforces_provenance_conditions() -> None:
+    validator = _validator("InspectionVectorReadback")
+    common = {"record_id": "record", "correlation": {}}
+    vector = {
+        "kind": "outer_whole",
+        "index": 0,
+        "width": 1,
+        "dtype": "float32",
+        "digest": "outer",
+        "real": [0.25],
+    }
+    composition = {
+        "outer_whole_digest": "outer",
+        "material_whole_digest": "material",
+        "material_member_count": 0,
+        "cue_member_count": 0,
+        "vector": vector,
+    }
+    verified = {
+        **common,
+        **composition,
+        "source": "verified_retained",
+        "availability": "available",
+    }
+    unavailable = {**common, "source": "unavailable", "availability": "unavailable"}
+    assert validator.is_valid(verified)
+    assert validator.is_valid(unavailable)
+    assert validator.is_valid({**unavailable, "vector": None})
+    for field in composition:
+        assert not validator.is_valid({**verified, field: None})
+        assert not validator.is_valid(
+            {key: value for key, value in verified.items() if key != field}
+        )
+    assert not validator.is_valid({**verified, "availability": "partial"})
+    assert not validator.is_valid({**unavailable, "availability": "available"})
+    assert not validator.is_valid({**unavailable, "vector": vector})
+
+
 def test_new_optional_fields_preserve_existing_sdk_array_item_types(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

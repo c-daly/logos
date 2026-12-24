@@ -94,6 +94,8 @@ def test_state_is_current_snapshot(
     assert result.state == state
     assert result.state_id == "current_state"
     assert result.timestamp.isoformat() == TIMESTAMP
+    validate_wire(contract, response_schema, result.to_dict())
+    assert sdk.StateResponse.from_json(result.to_json()) == result
 
 
 @pytest.mark.parametrize(

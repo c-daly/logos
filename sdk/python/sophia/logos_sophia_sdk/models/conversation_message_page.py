@@ -51,14 +51,14 @@ class ConversationMessagePage(BaseModel):
     @field_validator('life_id')
     def life_id_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
+        if not re.search(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")
         return value
 
     @field_validator('conversation_id')
     def conversation_id_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
+        if not re.search(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")
         return value
 

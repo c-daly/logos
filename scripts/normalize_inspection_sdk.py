@@ -1,9 +1,9 @@
-"""Correct two serialization gaps in generated closed wire models.
+"""Preserve the wire contracts in generated SDK models.
 
 OpenAPI Generator 7.17.0 leaves Python datetimes in to_dict() and spreads
 TypeScript wire/model properties together despite additionalProperties: false.
-Keep this correction deterministic and limited to the closed inspection,
-conversation and language realization schemas.
+It also uses re.match for unanchored JSON Schema patterns. Apply deterministic
+corrections to the inspection, conversation, realization and snapshot models.
 """
 
 import re
@@ -53,7 +53,8 @@ def normalize() -> None:
     for service in ("sophia", "hermes"):
         python_dir = ROOT / f"sdk/python/{service}/logos_{service}_sdk/models"
         typescript_dir = ROOT / f"sdk-web/{service}/src/models"
-        for name in names:
+        models = [*names, "StateResponse"] if service == "sophia" else names
+        for name in models:
             snake_name = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
             python_file = python_dir / f"{snake_name}.py"
             if python_file.exists():
@@ -65,6 +66,9 @@ def normalize() -> None:
                 if 'mode="json"' not in text:
                     raise RuntimeError(f"unexpected model_dump template: {python_file}")
                 text = text.replace(
+                    r're.match(r"\S", value)', r're.search(r"\S", value)'
+                )
+                text = text.replace(
                     "        # puts key-value pairs in additional_properties in the top level\n"
                     "        if self.additional_properties is not None:\n"
                     "            for _key, _value in self.additional_properties.items():\n"
@@ -74,7 +78,7 @@ def normalize() -> None:
                 python_file.write_text(text, encoding="utf-8")
 
             typescript_file = typescript_dir / f"{name}.ts"
-            if typescript_file.exists():
+            if name in names and typescript_file.exists():
                 text = typescript_file.read_text(encoding="utf-8")
                 text = re.sub(
                     r"^\s*\.\.\.(?:json|value),\n", "\n", text, flags=re.MULTILINE

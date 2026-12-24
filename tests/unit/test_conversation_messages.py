@@ -183,6 +183,18 @@ def test_generated_sophia_python_page_roundtrip(monkeypatch):
     root = Path(__file__).resolve().parents[2]
     monkeypatch.syspath_prepend(str(root / "sdk/python/sophia"))
     sdk = import_module("logos_sophia_sdk.models")
-    page = _page()
+    page = _page(
+        life_id=" life-a",
+        conversation_id=" conversation-a",
+        messages=(
+            _utterance(
+                life_id=" life-a",
+                conversation_id=" conversation-a",
+                request_id=" request-a",
+            ),
+        ),
+    )
     decoded = sdk.ConversationMessagePage.from_json(page.model_dump_json())
     assert ConversationMessagePage.model_validate_json(decoded.to_json()) == page
+    with pytest.raises(ValidationError):
+        sdk.ConversationMessagePage.from_dict({**decoded.to_dict(), "life_id": " \t"})

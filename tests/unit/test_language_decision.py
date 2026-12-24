@@ -464,7 +464,9 @@ def test_generated_python_realization_preserves_canonical_decision(monkeypatch):
         decision_id=decision.decision_id,
         decision_digest=decision.digest(),
         renderer_version="deterministic-v1",
-        text='The selected "café" words.',
+        text=' The selected "café" words.',
     )
     sdk_result = sdk.LanguageRealization.from_json(result.model_dump_json())
     assert LanguageRealization.model_validate_json(sdk_result.to_json()) == result
+    with pytest.raises(ValidationError):
+        sdk.LanguageRealization.from_dict({**sdk_result.to_dict(), "text": " \t"})

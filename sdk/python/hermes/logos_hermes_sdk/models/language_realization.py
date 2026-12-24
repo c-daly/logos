@@ -48,7 +48,7 @@ class LanguageRealization(BaseModel):
     @field_validator('decision_id')
     def decision_id_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
+        if not re.search(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")
         return value
 
@@ -62,14 +62,14 @@ class LanguageRealization(BaseModel):
     @field_validator('renderer_version')
     def renderer_version_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
+        if not re.search(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")
         return value
 
     @field_validator('text')
     def text_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
+        if not re.search(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")
         return value
 

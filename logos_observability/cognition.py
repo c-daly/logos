@@ -450,7 +450,36 @@ class InspectionVector(BaseModel):
 class InspectionVectorReadback(BaseModel):
     """Verified occurrence composition and one selected vector, with bounded wire output."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid",
+        json_schema_extra={
+            "if": {"properties": {"source": {"const": "verified_retained"}}},
+            "then": {
+                "required": [
+                    "outer_whole_digest",
+                    "material_whole_digest",
+                    "material_member_count",
+                    "cue_member_count",
+                    "vector",
+                ],
+                "properties": {
+                    "availability": {"const": "available"},
+                    "outer_whole_digest": {"type": "string"},
+                    "material_whole_digest": {"type": "string"},
+                    "material_member_count": {"type": "integer"},
+                    "cue_member_count": {"type": "integer"},
+                    "vector": {"type": "object"},
+                },
+            },
+            "else": {
+                "properties": {
+                    "availability": {"not": {"const": "available"}},
+                    "vector": {"type": "null"},
+                },
+            },
+        },
+    )
 
     schema_version: Literal[1] = 1
     record_id: Identifier
