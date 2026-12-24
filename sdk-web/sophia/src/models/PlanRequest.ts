@@ -28,6 +28,12 @@ import {
  */
 export interface PlanRequest {
     /**
+     * Request tracing and feedback identifier
+     * @type {string}
+     * @memberof PlanRequest
+     */
+    correlationId?: string | null;
+    /**
      * 
      * @type {PlanRequestGoal}
      * @memberof PlanRequest
@@ -38,25 +44,25 @@ export interface PlanRequest {
      * @type {{ [key: string]: any; }}
      * @memberof PlanRequest
      */
-    context?: { [key: string]: any; };
+    context?: { [key: string]: any; } | null;
     /**
      * Hard constraints the planner must honor
      * @type {Array<string>}
      * @memberof PlanRequest
      */
-    constraints?: Array<string>;
+    constraints?: Array<string> | null;
     /**
      * Informational priority label (e.g., P0/P1/P2)
      * @type {string}
      * @memberof PlanRequest
      */
-    priority?: string;
+    priority?: string | null;
     /**
      * Arbitrary metadata for downstream audits
      * @type {{ [key: string]: any; }}
      * @memberof PlanRequest
      */
-    metadata?: { [key: string]: any; };
+    metadata?: { [key: string]: any; } | null;
 }
 
 /**
@@ -77,6 +83,7 @@ export function PlanRequestFromJSONTyped(json: any, ignoreDiscriminator: boolean
     }
     return {
         
+        'correlationId': json['correlation_id'] == null ? undefined : json['correlation_id'],
         'goal': PlanRequestGoalFromJSON(json['goal']),
         'context': json['context'] == null ? undefined : json['context'],
         'constraints': json['constraints'] == null ? undefined : json['constraints'],
@@ -96,6 +103,7 @@ export function PlanRequestToJSONTyped(value?: PlanRequest | null, ignoreDiscrim
 
     return {
         
+        'correlation_id': value['correlationId'],
         'goal': PlanRequestGoalToJSON(value['goal']),
         'context': value['context'],
         'constraints': value['constraints'],

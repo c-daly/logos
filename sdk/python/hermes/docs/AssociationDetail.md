@@ -24,6 +24,11 @@ Name | Type | Description | Notes
 **qualification_rule** | **str** |  | [optional] 
 **evidence_truncated** | **bool** |  | [optional] [default to False]
 **duration_ms** | **float** |  | [optional] 
+**candidates** | [**List[AssociationCandidate]**](AssociationCandidate.md) |  | [optional] 
+**candidates_truncated** | **bool** |  | [optional] [default to False]
+**candidates_omitted_count** | **int** |  | [optional] 
+**recall_minimum** | **float** |  | [optional] 
+**score_availability** | **str** |  | [optional] 
 
 ## Example
 

@@ -65,7 +65,16 @@ class TestAssociationDetail(unittest.TestCase):
                 before_sequence = 56,
                 qualification_rule = '',
                 evidence_truncated = True,
-                duration_ms = 1.337
+                duration_ms = 1.337,
+                candidates = [
+                    {
+                        'key' : null
+                        }
+                    ],
+                candidates_truncated = True,
+                candidates_omitted_count = 0,
+                recall_minimum = 1.337,
+                score_availability = 'available'
             )
         else:
             return AssociationDetail(

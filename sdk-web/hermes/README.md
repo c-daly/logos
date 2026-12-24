@@ -63,10 +63,12 @@ All URIs are relative to *http://localhost:8080*
 *DefaultApi* | [**simpleNlp**](docs/DefaultApi.md#simplenlpoperation) | **POST** /simple_nlp | Simple NLP Preprocessing
 *DefaultApi* | [**speechToText**](docs/DefaultApi.md#speechtotext) | **POST** /stt | Speech-to-Text
 *DefaultApi* | [**textToSpeech**](docs/DefaultApi.md#texttospeechoperation) | **POST** /tts | Text-to-Speech
+*LanguageRealizationApi* | [**realizeLanguageDecision**](docs/LanguageRealizationApi.md#realizelanguagedecision) | **POST** /language/realize | Realize a selected language decision
 
 
 ### Models
 
+- [AssociationCandidate](docs/AssociationCandidate.md)
 - [AssociationContribution](docs/AssociationContribution.md)
 - [AssociationDetail](docs/AssociationDetail.md)
 - [AssociationMention](docs/AssociationMention.md)
@@ -91,6 +93,8 @@ All URIs are relative to *http://localhost:8080*
 - [LLMRequest](docs/LLMRequest.md)
 - [LLMResponse](docs/LLMResponse.md)
 - [LLMUsage](docs/LLMUsage.md)
+- [LanguageRealization](docs/LanguageRealization.md)
+- [LanguageRealizationRequest](docs/LanguageRealizationRequest.md)
 - [MaintenanceDetail](docs/MaintenanceDetail.md)
 - [ReceiptDetail](docs/ReceiptDetail.md)
 - [SimpleNlp200Response](docs/SimpleNlp200Response.md)

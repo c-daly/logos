@@ -1,8 +1,9 @@
-"""Correct two serialization gaps in generated closed inspection models.
+"""Correct two serialization gaps in generated closed wire models.
 
 OpenAPI Generator 7.17.0 leaves Python datetimes in to_dict() and spreads
 TypeScript wire/model properties together despite additionalProperties: false.
-Keep this correction deterministic and limited to the closed inspection schemas.
+Keep this correction deterministic and limited to the closed inspection,
+conversation and language realization schemas.
 """
 
 import re
@@ -10,6 +11,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "contracts/schemas/cognitive-inspection.yaml"
+HERMES_SPEC = ROOT / "contracts/hermes.openapi.yaml"
+SOPHIA_SPEC = ROOT / "contracts/sophia.openapi.yaml"
+LANGUAGE_BEGIN = "    # BEGIN GENERATED LANGUAGE REALIZATION SCHEMAS"
+LANGUAGE_END = "    # END GENERATED LANGUAGE REALIZATION SCHEMAS"
+CONVERSATION_BEGIN = "    # BEGIN GENERATED CONVERSATION SCHEMAS"
+CONVERSATION_END = "    # END GENERATED CONVERSATION SCHEMAS"
 
 
 def normalize() -> None:
@@ -20,6 +27,28 @@ def normalize() -> None:
     )
     if "InspectionRecord" not in names:
         raise RuntimeError("closed inspection schema definitions are missing")
+    language = HERMES_SPEC.read_text(encoding="utf-8").split(LANGUAGE_BEGIN, 1)[1]
+    language = language.split(LANGUAGE_END, 1)[0]
+    language_names = re.findall(
+        r"^    ([A-Z][A-Za-z0-9]*):\n      additionalProperties: false$",
+        language,
+        flags=re.MULTILINE,
+    )
+    if "LanguageRealizationRequest" not in language_names:
+        raise RuntimeError("closed language realization schema definitions are missing")
+    names.extend(language_names)
+    conversation = SOPHIA_SPEC.read_text(encoding="utf-8").split(CONVERSATION_BEGIN, 1)[
+        1
+    ]
+    conversation = conversation.split(CONVERSATION_END, 1)[0]
+    conversation_names = re.findall(
+        r"^    ([A-Z][A-Za-z0-9]*):\n      additionalProperties: false$",
+        conversation,
+        flags=re.MULTILINE,
+    )
+    if "ConversationMessagePage" not in conversation_names:
+        raise RuntimeError("closed conversation schema definitions are missing")
+    names.extend(conversation_names)
 
     for service in ("sophia", "hermes"):
         python_dir = ROOT / f"sdk/python/{service}/logos_{service}_sdk/models"

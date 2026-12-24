@@ -35,25 +35,15 @@ class TestStateResponse(unittest.TestCase):
         model = StateResponse()
         if include_optional:
             return StateResponse(
-                states = [
-                    logos_sophia_sdk.models.cwm_state.CWMState(
-                        state_id = '', 
-                        model_type = 'CWM_A', 
-                        timestamp = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
-                        data = { }, )
-                    ],
-                cursor = '',
-                next_poll_after_ms = 56
+                state = { },
+                state_id = '',
+                timestamp = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f')
             )
         else:
             return StateResponse(
-                states = [
-                    logos_sophia_sdk.models.cwm_state.CWMState(
-                        state_id = '', 
-                        model_type = 'CWM_A', 
-                        timestamp = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
-                        data = { }, )
-                    ],
+                state = { },
+                state_id = '',
+                timestamp = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'),
         )
         """
 

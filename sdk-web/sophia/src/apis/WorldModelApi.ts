@@ -15,17 +15,25 @@
 
 import * as runtime from '../runtime';
 import type {
+  CWMStateListResponse,
   StateResponse,
 } from '../models/index';
 import {
+    CWMStateListResponseFromJSON,
+    CWMStateListResponseToJSON,
     StateResponseFromJSON,
     StateResponseToJSON,
 } from '../models/index';
 
-export interface GetStateRequest {
-    cursor?: string;
+export interface ListCwmStateHistoryRequest {
+    modelType?: string;
     limit?: number;
-    modelType?: GetStateModelTypeEnum;
+}
+
+export interface ListPersistedCwmStatesRequest {
+    types?: string;
+    afterTimestamp?: string;
+    limit?: number;
 }
 
 /**
@@ -34,23 +42,11 @@ export interface GetStateRequest {
 export class WorldModelApi extends runtime.BaseAPI {
 
     /**
-     * Returns the latest persisted CWM states. Supports pagination cursors and optional filtering. 
-     * Stream world-model state
+     * Read the current HCG state snapshot. The state object is empty before a state is recorded.
+     * Read current world state
      */
-    async getStateRaw(requestParameters: GetStateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StateResponse>> {
+    async getStateRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<StateResponse>> {
         const queryParameters: any = {};
-
-        if (requestParameters['cursor'] != null) {
-            queryParameters['cursor'] = requestParameters['cursor'];
-        }
-
-        if (requestParameters['limit'] != null) {
-            queryParameters['limit'] = requestParameters['limit'];
-        }
-
-        if (requestParameters['modelType'] != null) {
-            queryParameters['model_type'] = requestParameters['modelType'];
-        }
 
         const headerParameters: runtime.HTTPHeaders = {};
 
@@ -76,22 +72,110 @@ export class WorldModelApi extends runtime.BaseAPI {
     }
 
     /**
-     * Returns the latest persisted CWM states. Supports pagination cursors and optional filtering. 
-     * Stream world-model state
+     * Read the current HCG state snapshot. The state object is empty before a state is recorded.
+     * Read current world state
      */
-    async getState(requestParameters: GetStateRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StateResponse> {
-        const response = await this.getStateRaw(requestParameters, initOverrides);
+    async getState(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StateResponse> {
+        const response = await this.getStateRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Read the process-local history of CWM-A emissions used for diagnostics.
+     * List recent CWM state emissions
+     */
+    async listCwmStateHistoryRaw(requestParameters: ListCwmStateHistoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CWMStateListResponse>> {
+        const queryParameters: any = {};
+
+        if (requestParameters['modelType'] != null) {
+            queryParameters['model_type'] = requestParameters['modelType'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/state/cwm`;
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => CWMStateListResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Read the process-local history of CWM-A emissions used for diagnostics.
+     * List recent CWM state emissions
+     */
+    async listCwmStateHistory(requestParameters: ListCwmStateHistoryRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CWMStateListResponse> {
+        const response = await this.listCwmStateHistoryRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Read CWM records persisted in Neo4j.
+     * List persisted CWM states
+     */
+    async listPersistedCwmStatesRaw(requestParameters: ListPersistedCwmStatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CWMStateListResponse>> {
+        const queryParameters: any = {};
+
+        if (requestParameters['types'] != null) {
+            queryParameters['types'] = requestParameters['types'];
+        }
+
+        if (requestParameters['afterTimestamp'] != null) {
+            queryParameters['after_timestamp'] = requestParameters['afterTimestamp'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.accessToken) {
+            const token = this.configuration.accessToken;
+            const tokenString = await token("bearerAuth", []);
+
+            if (tokenString) {
+                headerParameters["Authorization"] = `Bearer ${tokenString}`;
+            }
+        }
+
+        let urlPath = `/cwm`;
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => CWMStateListResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Read CWM records persisted in Neo4j.
+     * List persisted CWM states
+     */
+    async listPersistedCwmStates(requestParameters: ListPersistedCwmStatesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CWMStateListResponse> {
+        const response = await this.listPersistedCwmStatesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
 }
-
-/**
- * @export
- */
-export const GetStateModelTypeEnum = {
-    CwmA: 'CWM_A',
-    CwmG: 'CWM_G',
-    CwmE: 'CWM_E'
-} as const;
-export type GetStateModelTypeEnum = typeof GetStateModelTypeEnum[keyof typeof GetStateModelTypeEnum];

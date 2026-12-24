@@ -29,7 +29,21 @@ class TestWorldModelApi(unittest.TestCase):
     def test_get_state(self) -> None:
         """Test case for get_state
 
-        Stream world-model state
+        Read current world state
+        """
+        pass
+
+    def test_list_cwm_state_history(self) -> None:
+        """Test case for list_cwm_state_history
+
+        List recent CWM state emissions
+        """
+        pass
+
+    def test_list_persisted_cwm_states(self) -> None:
+        """Test case for list_persisted_cwm_states
+
+        List persisted CWM states
         """
         pass
 

@@ -35,22 +35,31 @@ class TestPlanResponse(unittest.TestCase):
         model = PlanResponse()
         if include_optional:
             return PlanResponse(
-                plan_id = '',
-                status = 'accepted',
-                submitted_at = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'),
-                diagnostics = [
-                    ''
+                plan = [
+                    logos_sophia_sdk.models.plan_step.PlanStep(
+                        id = '', 
+                        name = '', 
+                        type = '', 
+                        action_type = '', 
+                        target = '', )
                     ],
-                states = [
-                    logos_sophia_sdk.models.cwm_state.CWMState(
-                        state_id = '', 
-                        model_type = 'CWM_A', 
-                        timestamp = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
-                        data = { }, )
-                    ]
+                goal = { },
+                plan_id = '',
+                created_at = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f')
             )
         else:
             return PlanResponse(
+                plan = [
+                    logos_sophia_sdk.models.plan_step.PlanStep(
+                        id = '', 
+                        name = '', 
+                        type = '', 
+                        action_type = '', 
+                        target = '', )
+                    ],
+                goal = { },
+                plan_id = '',
+                created_at = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'),
         )
         """
 

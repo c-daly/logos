@@ -13,14 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { CWMState } from './CWMState';
-import {
-    CWMStateFromJSON,
-    CWMStateFromJSONTyped,
-    CWMStateToJSON,
-    CWMStateToJSONTyped,
-} from './CWMState';
-
 /**
  * 
  * @export
@@ -28,30 +20,32 @@ import {
  */
 export interface StateResponse {
     /**
-     * 
-     * @type {Array<CWMState>}
+     * Current world state
+     * @type {{ [key: string]: any; }}
      * @memberof StateResponse
      */
-    states: Array<CWMState>;
+    state: { [key: string]: any; };
     /**
-     * Cursor for retrieving the next page
+     * Current snapshot identifier
      * @type {string}
      * @memberof StateResponse
      */
-    cursor?: string;
+    stateId: string;
     /**
-     * Suggested wait time before polling again
-     * @type {number}
+     * Time the snapshot response was produced
+     * @type {Date}
      * @memberof StateResponse
      */
-    nextPollAfterMs?: number;
+    timestamp: Date;
 }
 
 /**
  * Check if a given object implements the StateResponse interface.
  */
 export function instanceOfStateResponse(value: object): value is StateResponse {
-    if (!('states' in value) || value['states'] === undefined) return false;
+    if (!('state' in value) || value['state'] === undefined) return false;
+    if (!('stateId' in value) || value['stateId'] === undefined) return false;
+    if (!('timestamp' in value) || value['timestamp'] === undefined) return false;
     return true;
 }
 
@@ -65,9 +59,9 @@ export function StateResponseFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
-        'states': ((json['states'] as Array<any>).map(CWMStateFromJSON)),
-        'cursor': json['cursor'] == null ? undefined : json['cursor'],
-        'nextPollAfterMs': json['next_poll_after_ms'] == null ? undefined : json['next_poll_after_ms'],
+        'state': json['state'],
+        'stateId': json['state_id'],
+        'timestamp': (new Date(json['timestamp'])),
     };
 }
 
@@ -82,9 +76,9 @@ export function StateResponseToJSONTyped(value?: StateResponse | null, ignoreDis
 
     return {
         
-        'states': ((value['states'] as Array<any>).map(CWMStateToJSON)),
-        'cursor': value['cursor'],
-        'next_poll_after_ms': value['nextPollAfterMs'],
+        'state': value['state'],
+        'state_id': value['stateId'],
+        'timestamp': value['timestamp'].toISOString(),
     };
 }
 

@@ -19,6 +19,7 @@ __version__ = "0.1.0"
 # Define package exports
 __all__ = [
     "CognitiveInspectionApi",
+    "ConversationApi",
     "PlanningApi",
     "SystemApi",
     "WorldModelApi",
@@ -32,6 +33,7 @@ __all__ = [
     "ApiAttributeError",
     "ApiException",
     "ArtifactReference",
+    "AssociationCandidate",
     "AssociationContribution",
     "AssociationDetail",
     "AssociationMention",
@@ -45,26 +47,36 @@ __all__ = [
     "CWMESentimentData",
     "CWMGImaginedData",
     "CWMState",
+    "CWMStateListResponse",
+    "CWMStateResponse",
     "CaseResult",
     "CheckpointDetail",
     "CognitiveCorrelation",
     "ContextDetail",
+    "ConversationMessagePage",
+    "ConversationUtterance",
     "DeliveryDetail",
     "Detail",
     "EvidenceReference",
     "GraphDetail",
     "GraphMention",
     "HealthResponse",
+    "InspectionBrowsePage",
+    "InspectionBrowseScope",
     "InspectionPage",
     "InspectionReadback",
     "InspectionRecord",
     "InspectionScope",
     "InspectionScopePage",
+    "InspectionScopeSummary",
+    "InspectionVector",
+    "InspectionVectorReadback",
     "MaintenanceDetail",
     "Measurement",
     "PlanRequest",
     "PlanRequestGoal",
     "PlanResponse",
+    "PlanStep",
     "ReceiptDetail",
     "RunManifest",
     "SimulationRequest",
@@ -74,6 +86,7 @@ __all__ = [
 
 # import apis into sdk package
 from logos_sophia_sdk.api.cognitive_inspection_api import CognitiveInspectionApi as CognitiveInspectionApi
+from logos_sophia_sdk.api.conversation_api import ConversationApi as ConversationApi
 from logos_sophia_sdk.api.planning_api import PlanningApi as PlanningApi
 from logos_sophia_sdk.api.system_api import SystemApi as SystemApi
 from logos_sophia_sdk.api.world_model_api import WorldModelApi as WorldModelApi
@@ -91,6 +104,7 @@ from logos_sophia_sdk.exceptions import ApiException as ApiException
 
 # import models into sdk package
 from logos_sophia_sdk.models.artifact_reference import ArtifactReference as ArtifactReference
+from logos_sophia_sdk.models.association_candidate import AssociationCandidate as AssociationCandidate
 from logos_sophia_sdk.models.association_contribution import AssociationContribution as AssociationContribution
 from logos_sophia_sdk.models.association_detail import AssociationDetail as AssociationDetail
 from logos_sophia_sdk.models.association_mention import AssociationMention as AssociationMention
@@ -104,26 +118,36 @@ from logos_sophia_sdk.models.cwma_graph_data_validation import CWMAGraphDataVali
 from logos_sophia_sdk.models.cwme_sentiment_data import CWMESentimentData as CWMESentimentData
 from logos_sophia_sdk.models.cwmg_imagined_data import CWMGImaginedData as CWMGImaginedData
 from logos_sophia_sdk.models.cwm_state import CWMState as CWMState
+from logos_sophia_sdk.models.cwm_state_list_response import CWMStateListResponse as CWMStateListResponse
+from logos_sophia_sdk.models.cwm_state_response import CWMStateResponse as CWMStateResponse
 from logos_sophia_sdk.models.case_result import CaseResult as CaseResult
 from logos_sophia_sdk.models.checkpoint_detail import CheckpointDetail as CheckpointDetail
 from logos_sophia_sdk.models.cognitive_correlation import CognitiveCorrelation as CognitiveCorrelation
 from logos_sophia_sdk.models.context_detail import ContextDetail as ContextDetail
+from logos_sophia_sdk.models.conversation_message_page import ConversationMessagePage as ConversationMessagePage
+from logos_sophia_sdk.models.conversation_utterance import ConversationUtterance as ConversationUtterance
 from logos_sophia_sdk.models.delivery_detail import DeliveryDetail as DeliveryDetail
 from logos_sophia_sdk.models.detail import Detail as Detail
 from logos_sophia_sdk.models.evidence_reference import EvidenceReference as EvidenceReference
 from logos_sophia_sdk.models.graph_detail import GraphDetail as GraphDetail
 from logos_sophia_sdk.models.graph_mention import GraphMention as GraphMention
 from logos_sophia_sdk.models.health_response import HealthResponse as HealthResponse
+from logos_sophia_sdk.models.inspection_browse_page import InspectionBrowsePage as InspectionBrowsePage
+from logos_sophia_sdk.models.inspection_browse_scope import InspectionBrowseScope as InspectionBrowseScope
 from logos_sophia_sdk.models.inspection_page import InspectionPage as InspectionPage
 from logos_sophia_sdk.models.inspection_readback import InspectionReadback as InspectionReadback
 from logos_sophia_sdk.models.inspection_record import InspectionRecord as InspectionRecord
 from logos_sophia_sdk.models.inspection_scope import InspectionScope as InspectionScope
 from logos_sophia_sdk.models.inspection_scope_page import InspectionScopePage as InspectionScopePage
+from logos_sophia_sdk.models.inspection_scope_summary import InspectionScopeSummary as InspectionScopeSummary
+from logos_sophia_sdk.models.inspection_vector import InspectionVector as InspectionVector
+from logos_sophia_sdk.models.inspection_vector_readback import InspectionVectorReadback as InspectionVectorReadback
 from logos_sophia_sdk.models.maintenance_detail import MaintenanceDetail as MaintenanceDetail
 from logos_sophia_sdk.models.measurement import Measurement as Measurement
 from logos_sophia_sdk.models.plan_request import PlanRequest as PlanRequest
 from logos_sophia_sdk.models.plan_request_goal import PlanRequestGoal as PlanRequestGoal
 from logos_sophia_sdk.models.plan_response import PlanResponse as PlanResponse
+from logos_sophia_sdk.models.plan_step import PlanStep as PlanStep
 from logos_sophia_sdk.models.receipt_detail import ReceiptDetail as ReceiptDetail
 from logos_sophia_sdk.models.run_manifest import RunManifest as RunManifest
 from logos_sophia_sdk.models.simulation_request import SimulationRequest as SimulationRequest

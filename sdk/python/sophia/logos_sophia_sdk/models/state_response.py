@@ -17,9 +17,9 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
-from logos_sophia_sdk.models.cwm_state import CWMState
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from typing import Any, ClassVar, Dict, List
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -27,10 +27,10 @@ class StateResponse(BaseModel):
     """
     StateResponse
     """ # noqa: E501
-    states: List[CWMState]
-    cursor: Optional[StrictStr] = Field(default=None, description="Cursor for retrieving the next page")
-    next_poll_after_ms: Optional[StrictInt] = Field(default=None, description="Suggested wait time before polling again")
-    __properties: ClassVar[List[str]] = ["states", "cursor", "next_poll_after_ms"]
+    state: Dict[str, Any] = Field(description="Current world state")
+    state_id: StrictStr = Field(description="Current snapshot identifier")
+    timestamp: datetime = Field(description="Time the snapshot response was produced")
+    __properties: ClassVar[List[str]] = ["state", "state_id", "timestamp"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -71,13 +71,6 @@ class StateResponse(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
-        # override the default output from pydantic by calling `to_dict()` of each item in states (list)
-        _items = []
-        if self.states:
-            for _item_states in self.states:
-                if _item_states:
-                    _items.append(_item_states.to_dict())
-            _dict['states'] = _items
         return _dict
 
     @classmethod
@@ -90,9 +83,9 @@ class StateResponse(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "states": [CWMState.from_dict(_item) for _item in obj["states"]] if obj.get("states") is not None else None,
-            "cursor": obj.get("cursor"),
-            "next_poll_after_ms": obj.get("next_poll_after_ms")
+            "state": obj.get("state"),
+            "state_id": obj.get("state_id"),
+            "timestamp": obj.get("timestamp")
         })
         return _obj
 

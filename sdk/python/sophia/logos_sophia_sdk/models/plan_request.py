@@ -27,12 +27,13 @@ class PlanRequest(BaseModel):
     """
     PlanRequest
     """ # noqa: E501
+    correlation_id: Optional[StrictStr] = Field(default=None, description="Request tracing and feedback identifier")
     goal: PlanRequestGoal
     context: Optional[Dict[str, Any]] = Field(default=None, description="Optional context (entities, constraints, media references)")
     constraints: Optional[List[StrictStr]] = Field(default=None, description="Hard constraints the planner must honor")
     priority: Optional[StrictStr] = Field(default=None, description="Informational priority label (e.g., P0/P1/P2)")
     metadata: Optional[Dict[str, Any]] = Field(default=None, description="Arbitrary metadata for downstream audits")
-    __properties: ClassVar[List[str]] = ["goal", "context", "constraints", "priority", "metadata"]
+    __properties: ClassVar[List[str]] = ["correlation_id", "goal", "context", "constraints", "priority", "metadata"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -76,6 +77,31 @@ class PlanRequest(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of goal
         if self.goal:
             _dict['goal'] = self.goal.to_dict()
+        # set to None if correlation_id (nullable) is None
+        # and model_fields_set contains the field
+        if self.correlation_id is None and "correlation_id" in self.model_fields_set:
+            _dict['correlation_id'] = None
+
+        # set to None if context (nullable) is None
+        # and model_fields_set contains the field
+        if self.context is None and "context" in self.model_fields_set:
+            _dict['context'] = None
+
+        # set to None if constraints (nullable) is None
+        # and model_fields_set contains the field
+        if self.constraints is None and "constraints" in self.model_fields_set:
+            _dict['constraints'] = None
+
+        # set to None if priority (nullable) is None
+        # and model_fields_set contains the field
+        if self.priority is None and "priority" in self.model_fields_set:
+            _dict['priority'] = None
+
+        # set to None if metadata (nullable) is None
+        # and model_fields_set contains the field
+        if self.metadata is None and "metadata" in self.model_fields_set:
+            _dict['metadata'] = None
+
         return _dict
 
     @classmethod
@@ -88,6 +114,7 @@ class PlanRequest(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
+            "correlation_id": obj.get("correlation_id"),
             "goal": PlanRequestGoal.from_dict(obj["goal"]) if obj.get("goal") is not None else None,
             "context": obj.get("context"),
             "constraints": obj.get("constraints"),

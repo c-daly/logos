@@ -19,10 +19,12 @@ from typing_extensions import Annotated
 from pydantic import Field, StrictStr, field_validator
 from typing import Optional
 from typing_extensions import Annotated
+from logos_sophia_sdk.models.inspection_browse_page import InspectionBrowsePage
 from logos_sophia_sdk.models.inspection_page import InspectionPage
 from logos_sophia_sdk.models.inspection_readback import InspectionReadback
 from logos_sophia_sdk.models.inspection_record import InspectionRecord
 from logos_sophia_sdk.models.inspection_scope_page import InspectionScopePage
+from logos_sophia_sdk.models.inspection_vector_readback import InspectionVectorReadback
 
 from logos_sophia_sdk.api_client import ApiClient, RequestSerialized
 from logos_sophia_sdk.api_response import ApiResponse
@@ -40,6 +42,366 @@ class CognitiveInspectionApi:
         if api_client is None:
             api_client = ApiClient.get_default()
         self.api_client = api_client
+
+
+    @validate_call
+    def browse_cognitive_scopes(
+        self,
+        kind: Optional[StrictStr] = None,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> InspectionBrowsePage:
+        """Browse retained lives, conversations and requests
+
+        Bounded chronological scope summaries from actual owned journal metadata.
+
+        :param kind:
+        :type kind: str
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._browse_cognitive_scopes_serialize(
+            kind=kind,
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionBrowsePage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def browse_cognitive_scopes_with_http_info(
+        self,
+        kind: Optional[StrictStr] = None,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[InspectionBrowsePage]:
+        """Browse retained lives, conversations and requests
+
+        Bounded chronological scope summaries from actual owned journal metadata.
+
+        :param kind:
+        :type kind: str
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._browse_cognitive_scopes_serialize(
+            kind=kind,
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionBrowsePage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def browse_cognitive_scopes_without_preload_content(
+        self,
+        kind: Optional[StrictStr] = None,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=200, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Browse retained lives, conversations and requests
+
+        Bounded chronological scope summaries from actual owned journal metadata.
+
+        :param kind:
+        :type kind: str
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._browse_cognitive_scopes_serialize(
+            kind=kind,
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionBrowsePage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _browse_cognitive_scopes_serialize(
+        self,
+        kind,
+        life_id,
+        conversation_id,
+        request_id,
+        cursor,
+        limit,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if kind is not None:
+            
+            _query_params.append(('kind', kind))
+            
+        if life_id is not None:
+            
+            _query_params.append(('life_id', life_id))
+            
+        if conversation_id is not None:
+            
+            _query_params.append(('conversation_id', conversation_id))
+            
+        if request_id is not None:
+            
+            _query_params.append(('request_id', request_id))
+            
+        if cursor is not None:
+            
+            _query_params.append(('cursor', cursor))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'bearerAuth'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/diagnostics/cognition/browse',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
 
 
     @validate_call
@@ -320,6 +682,349 @@ class CognitiveInspectionApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/diagnostics/cognition/events/{record_id}',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def list_cognitive_interactions(
+        self,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=50, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> InspectionPage:
+        """Browse recorded HCG and associative interactions
+
+        Read actual graph annotations, bindings and association outcomes from the retained journal.
+
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cognitive_interactions_serialize(
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionPage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def list_cognitive_interactions_with_http_info(
+        self,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=50, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[InspectionPage]:
+        """Browse recorded HCG and associative interactions
+
+        Read actual graph annotations, bindings and association outcomes from the retained journal.
+
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cognitive_interactions_serialize(
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionPage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def list_cognitive_interactions_without_preload_content(
+        self,
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        conversation_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        request_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        cursor: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        limit: Optional[Annotated[int, Field(le=50, strict=True, ge=1)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Browse recorded HCG and associative interactions
+
+        Read actual graph annotations, bindings and association outcomes from the retained journal.
+
+        :param life_id:
+        :type life_id: str
+        :param conversation_id:
+        :type conversation_id: str
+        :param request_id:
+        :type request_id: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._list_cognitive_interactions_serialize(
+            life_id=life_id,
+            conversation_id=conversation_id,
+            request_id=request_id,
+            cursor=cursor,
+            limit=limit,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionPage",
+            '401': None,
+            '403': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _list_cognitive_interactions_serialize(
+        self,
+        life_id,
+        conversation_id,
+        request_id,
+        cursor,
+        limit,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if life_id is not None:
+            
+            _query_params.append(('life_id', life_id))
+            
+        if conversation_id is not None:
+            
+            _query_params.append(('conversation_id', conversation_id))
+            
+        if request_id is not None:
+            
+            _query_params.append(('request_id', request_id))
+            
+        if cursor is not None:
+            
+            _query_params.append(('cursor', cursor))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'bearerAuth'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/diagnostics/cognition/interactions',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,
@@ -1316,6 +2021,333 @@ class CognitiveInspectionApi:
         return self.api_client.param_serialize(
             method='GET',
             resource_path='/diagnostics/cognition/events/{record_id}/readback',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
+    def read_cognitive_event_vector(
+        self,
+        record_id: Annotated[str, Field(min_length=1, strict=True)],
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        kind: Optional[StrictStr] = None,
+        index: Optional[Annotated[int, Field(strict=True, ge=0)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> InspectionVectorReadback:
+        """Read one actual retained vector
+
+        Verify the occurrence receipt and return a selected vector with its retained composition identities.
+
+        :param record_id: (required)
+        :type record_id: str
+        :param life_id:
+        :type life_id: str
+        :param kind:
+        :type kind: str
+        :param index:
+        :type index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._read_cognitive_event_vector_serialize(
+            record_id=record_id,
+            life_id=life_id,
+            kind=kind,
+            index=index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionVectorReadback",
+            '401': None,
+            '403': None,
+            '404': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    def read_cognitive_event_vector_with_http_info(
+        self,
+        record_id: Annotated[str, Field(min_length=1, strict=True)],
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        kind: Optional[StrictStr] = None,
+        index: Optional[Annotated[int, Field(strict=True, ge=0)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[InspectionVectorReadback]:
+        """Read one actual retained vector
+
+        Verify the occurrence receipt and return a selected vector with its retained composition identities.
+
+        :param record_id: (required)
+        :type record_id: str
+        :param life_id:
+        :type life_id: str
+        :param kind:
+        :type kind: str
+        :param index:
+        :type index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._read_cognitive_event_vector_serialize(
+            record_id=record_id,
+            life_id=life_id,
+            kind=kind,
+            index=index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionVectorReadback",
+            '401': None,
+            '403': None,
+            '404': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    def read_cognitive_event_vector_without_preload_content(
+        self,
+        record_id: Annotated[str, Field(min_length=1, strict=True)],
+        life_id: Optional[Annotated[str, Field(min_length=1, strict=True)]] = None,
+        kind: Optional[StrictStr] = None,
+        index: Optional[Annotated[int, Field(strict=True, ge=0)]] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """Read one actual retained vector
+
+        Verify the occurrence receipt and return a selected vector with its retained composition identities.
+
+        :param record_id: (required)
+        :type record_id: str
+        :param life_id:
+        :type life_id: str
+        :param kind:
+        :type kind: str
+        :param index:
+        :type index: int
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._read_cognitive_event_vector_serialize(
+            record_id=record_id,
+            life_id=life_id,
+            kind=kind,
+            index=index,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "InspectionVectorReadback",
+            '401': None,
+            '403': None,
+            '404': None,
+            '422': None,
+            '503': None,
+        }
+        response_data = self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _read_cognitive_event_vector_serialize(
+        self,
+        record_id,
+        life_id,
+        kind,
+        index,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[
+            str, Union[str, bytes, List[str], List[bytes], List[Tuple[str, bytes]]]
+        ] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        if record_id is not None:
+            _path_params['record_id'] = record_id
+        # process the query parameters
+        if life_id is not None:
+            
+            _query_params.append(('life_id', life_id))
+            
+        if kind is not None:
+            
+            _query_params.append(('kind', kind))
+            
+        if index is not None:
+            
+            _query_params.append(('index', index))
+            
+        # process the header parameters
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+            'bearerAuth'
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/diagnostics/cognition/events/{record_id}/vectors',
             path_params=_path_params,
             query_params=_query_params,
             header_params=_header_params,

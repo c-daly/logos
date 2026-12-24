@@ -5,9 +5,9 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**states** | [**List[CWMState]**](CWMState.md) |  | 
-**cursor** | **str** | Cursor for retrieving the next page | [optional] 
-**next_poll_after_ms** | **int** | Suggested wait time before polling again | [optional] 
+**state** | **Dict[str, object]** | Current world state | 
+**state_id** | **str** | Current snapshot identifier | 
+**timestamp** | **datetime** | Time the snapshot response was produced | 
 
 ## Example
 

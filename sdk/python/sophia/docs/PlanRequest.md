@@ -5,6 +5,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**correlation_id** | **str** | Request tracing and feedback identifier | [optional] 
 **goal** | [**PlanRequestGoal**](PlanRequestGoal.md) |  | 
 **context** | **Dict[str, object]** | Optional context (entities, constraints, media references) | [optional] 
 **constraints** | **List[str]** | Hard constraints the planner must honor | [optional] 

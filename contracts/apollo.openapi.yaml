@@ -392,6 +392,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/chat/messages:
+    get:
+      summary: Replay completed conversation utterances
+      description: >-
+        Proxy the active Sophia owner's read-only conversation page. Use
+        next_sequence to continue the replay, including pages with no messages.
+      operationId: listConversationMessages
+      parameters:
+      - in: query
+        name: conversation_id
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+      - in: query
+        name: life_id
+        schema: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+        description: Previously returned life identity, to prevent crossing lives during replay.
+      - in: query
+        name: after_sequence
+        schema: {type: integer, minimum: 0, default: 0}
+      - in: query
+        name: limit
+        schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Completed conversation page with the next journal cursor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationMessagePage'
+        '404':
+          description: Requested life is not retained or available
+        '409':
+          description: Life or journal cursor disagrees with the active scope
+        '422':
+          description: Invalid scope or cursor
+        '502':
+          description: Sophia returned an invalid conversation page or scope
+        '503':
+          description: Conversation owner unavailable
   /api/diagnostics/logs:
     get:
       summary: Diagnostics Logs
@@ -1440,3 +1479,140 @@ components:
       - type
       title: ValidationError
 
+    # BEGIN GENERATED CONVERSATION SCHEMAS
+    ConversationMessagePage:
+      additionalProperties: false
+      description: Read-only page of completed utterances within one continuing life.
+      properties:
+        version:
+          const: 1
+          default: 1
+          title: Version
+          type: integer
+        life_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Life Id
+          type: string
+        conversation_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Conversation Id
+          type: string
+        through_sequence:
+          minimum: 0
+          title: Through Sequence
+          type: integer
+        next_sequence:
+          minimum: 0
+          title: Next Sequence
+          type: integer
+        has_more:
+          title: Has More
+          type: boolean
+        messages:
+          items:
+            $ref: '#/components/schemas/ConversationUtterance'
+          maxItems: 100
+          title: Messages
+          type: array
+      required:
+      - life_id
+      - conversation_id
+      - through_sequence
+      - next_sequence
+      - has_more
+      - messages
+      title: ConversationMessagePage
+      type: object
+    ConversationUtterance:
+      additionalProperties: false
+      description: An admitted conversation utterance, identified by its journal occurrence.
+      properties:
+        event_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Event Id
+          type: string
+        life_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Life Id
+          type: string
+        conversation_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Conversation Id
+          type: string
+        request_id:
+          maxLength: 512
+          minLength: 1
+          pattern: \S
+          title: Request Id
+          type: string
+        sequence:
+          exclusiveMinimum: 0
+          title: Sequence
+          type: integer
+        role:
+          enum:
+          - user
+          - assistant
+          title: Role
+          type: string
+        text:
+          title: Text
+          type: string
+        occurred_at:
+          format: date-time
+          title: Occurred At
+          type: string
+        kind:
+          enum:
+          - foreground
+          - followup
+          title: Kind
+          type: string
+        action_id:
+          anyOf:
+          - maxLength: 512
+            minLength: 1
+            pattern: \S
+            type: string
+          - type: 'null'
+          default: null
+          title: Action Id
+        decision_id:
+          anyOf:
+          - maxLength: 512
+            minLength: 1
+            pattern: \S
+            type: string
+          - type: 'null'
+          default: null
+          title: Decision Id
+        decision_digest:
+          anyOf:
+          - pattern: ^[0-9a-f]{64}$
+            type: string
+          - type: 'null'
+          default: null
+          title: Decision Digest
+      required:
+      - event_id
+      - life_id
+      - conversation_id
+      - request_id
+      - sequence
+      - role
+      - text
+      - occurred_at
+      - kind
+      title: ConversationUtterance
+      type: object
+    # END GENERATED CONVERSATION SCHEMAS

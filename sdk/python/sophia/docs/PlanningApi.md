@@ -13,8 +13,7 @@ Method | HTTP request | Description
 
 Create plan
 
-Generate a plan for the given goal/context and persist resulting CWM state updates. Successful responses include identifiers plus any new CWM_A/CWM_G/CWM_E records.
-
+Generate and persist an ordered plan for the supplied goal.
 
 ### Example
 
@@ -85,10 +84,10 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **201** | Plan created successfully |  -  |
-**400** | Invalid request payload |  -  |
 **401** | Unauthorized |  -  |
-**422** | Planning failed due to constraints/validation |  -  |
+**422** | Invalid request or plan validation failure |  -  |
 **500** | Internal server error |  -  |
+**503** | Planner or HCG unavailable |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

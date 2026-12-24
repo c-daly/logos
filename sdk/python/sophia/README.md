@@ -81,16 +81,20 @@ configuration = logos_sophia_sdk.Configuration(
 with logos_sophia_sdk.ApiClient(configuration) as api_client:
     # Create an instance of the API class
     api_instance = logos_sophia_sdk.CognitiveInspectionApi(api_client)
-    record_id = 'record_id_example' # str | 
+    kind = life # str |  (optional) (default to life)
     life_id = 'life_id_example' # str |  (optional)
+    conversation_id = 'conversation_id_example' # str |  (optional)
+    request_id = 'request_id_example' # str |  (optional)
+    cursor = 'cursor_example' # str |  (optional)
+    limit = 50 # int |  (optional) (default to 50)
 
     try:
-        # Read an observed cognitive stage
-        api_response = api_instance.get_cognitive_event(record_id, life_id=life_id)
-        print("The response of CognitiveInspectionApi->get_cognitive_event:\n")
+        # Browse retained lives, conversations and requests
+        api_response = api_instance.browse_cognitive_scopes(kind=kind, life_id=life_id, conversation_id=conversation_id, request_id=request_id, cursor=cursor, limit=limit)
+        print("The response of CognitiveInspectionApi->browse_cognitive_scopes:\n")
         pprint(api_response)
     except ApiException as e:
-        print("Exception when calling CognitiveInspectionApi->get_cognitive_event: %s\n" % e)
+        print("Exception when calling CognitiveInspectionApi->browse_cognitive_scopes: %s\n" % e)
 
 ```
 
@@ -100,19 +104,26 @@ All URIs are relative to *http://localhost:8000*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+*CognitiveInspectionApi* | [**browse_cognitive_scopes**](docs/CognitiveInspectionApi.md#browse_cognitive_scopes) | **GET** /diagnostics/cognition/browse | Browse retained lives, conversations and requests
 *CognitiveInspectionApi* | [**get_cognitive_event**](docs/CognitiveInspectionApi.md#get_cognitive_event) | **GET** /diagnostics/cognition/events/{record_id} | Read an observed cognitive stage
+*CognitiveInspectionApi* | [**list_cognitive_interactions**](docs/CognitiveInspectionApi.md#list_cognitive_interactions) | **GET** /diagnostics/cognition/interactions | Browse recorded HCG and associative interactions
 *CognitiveInspectionApi* | [**list_cognitive_scopes**](docs/CognitiveInspectionApi.md#list_cognitive_scopes) | **GET** /diagnostics/cognition/scopes | List observed inspection scopes
 *CognitiveInspectionApi* | [**list_cognitive_timeline**](docs/CognitiveInspectionApi.md#list_cognitive_timeline) | **GET** /diagnostics/cognition/timeline | Read the cognitive investigation timeline
 *CognitiveInspectionApi* | [**read_cognitive_event_material**](docs/CognitiveInspectionApi.md#read_cognitive_event_material) | **GET** /diagnostics/cognition/events/{record_id}/readback | Read back identified retained material
+*CognitiveInspectionApi* | [**read_cognitive_event_vector**](docs/CognitiveInspectionApi.md#read_cognitive_event_vector) | **GET** /diagnostics/cognition/events/{record_id}/vectors | Read one actual retained vector
+*ConversationApi* | [**list_conversation_messages**](docs/ConversationApi.md#list_conversation_messages) | **GET** /conversations/messages | Replay completed conversation utterances
 *PlanningApi* | [**create_plan**](docs/PlanningApi.md#create_plan) | **POST** /plan | Create plan
 *PlanningApi* | [**run_simulation**](docs/PlanningApi.md#run_simulation) | **POST** /simulate | Run capability simulation
 *SystemApi* | [**health_check**](docs/SystemApi.md#health_check) | **GET** /health | Health check
-*WorldModelApi* | [**get_state**](docs/WorldModelApi.md#get_state) | **GET** /state | Stream world-model state
+*WorldModelApi* | [**get_state**](docs/WorldModelApi.md#get_state) | **GET** /state | Read current world state
+*WorldModelApi* | [**list_cwm_state_history**](docs/WorldModelApi.md#list_cwm_state_history) | **GET** /state/cwm | List recent CWM state emissions
+*WorldModelApi* | [**list_persisted_cwm_states**](docs/WorldModelApi.md#list_persisted_cwm_states) | **GET** /cwm | List persisted CWM states
 
 
 ## Documentation For Models
 
  - [ArtifactReference](docs/ArtifactReference.md)
+ - [AssociationCandidate](docs/AssociationCandidate.md)
  - [AssociationContribution](docs/AssociationContribution.md)
  - [AssociationDetail](docs/AssociationDetail.md)
  - [AssociationMention](docs/AssociationMention.md)
@@ -126,26 +137,36 @@ Class | Method | HTTP request | Description
  - [CWMESentimentData](docs/CWMESentimentData.md)
  - [CWMGImaginedData](docs/CWMGImaginedData.md)
  - [CWMState](docs/CWMState.md)
+ - [CWMStateListResponse](docs/CWMStateListResponse.md)
+ - [CWMStateResponse](docs/CWMStateResponse.md)
  - [CaseResult](docs/CaseResult.md)
  - [CheckpointDetail](docs/CheckpointDetail.md)
  - [CognitiveCorrelation](docs/CognitiveCorrelation.md)
  - [ContextDetail](docs/ContextDetail.md)
+ - [ConversationMessagePage](docs/ConversationMessagePage.md)
+ - [ConversationUtterance](docs/ConversationUtterance.md)
  - [DeliveryDetail](docs/DeliveryDetail.md)
  - [Detail](docs/Detail.md)
  - [EvidenceReference](docs/EvidenceReference.md)
  - [GraphDetail](docs/GraphDetail.md)
  - [GraphMention](docs/GraphMention.md)
  - [HealthResponse](docs/HealthResponse.md)
+ - [InspectionBrowsePage](docs/InspectionBrowsePage.md)
+ - [InspectionBrowseScope](docs/InspectionBrowseScope.md)
  - [InspectionPage](docs/InspectionPage.md)
  - [InspectionReadback](docs/InspectionReadback.md)
  - [InspectionRecord](docs/InspectionRecord.md)
  - [InspectionScope](docs/InspectionScope.md)
  - [InspectionScopePage](docs/InspectionScopePage.md)
+ - [InspectionScopeSummary](docs/InspectionScopeSummary.md)
+ - [InspectionVector](docs/InspectionVector.md)
+ - [InspectionVectorReadback](docs/InspectionVectorReadback.md)
  - [MaintenanceDetail](docs/MaintenanceDetail.md)
  - [Measurement](docs/Measurement.md)
  - [PlanRequest](docs/PlanRequest.md)
  - [PlanRequestGoal](docs/PlanRequestGoal.md)
  - [PlanResponse](docs/PlanResponse.md)
+ - [PlanStep](docs/PlanStep.md)
  - [ReceiptDetail](docs/ReceiptDetail.md)
  - [RunManifest](docs/RunManifest.md)
  - [SimulationRequest](docs/SimulationRequest.md)

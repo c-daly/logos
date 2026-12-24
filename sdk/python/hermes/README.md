@@ -108,6 +108,7 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *CognitiveInspectionApi* | [**get_cognitive_event**](docs/CognitiveInspectionApi.md#get_cognitive_event) | **GET** /diagnostics/cognition/events/{record_id} | Read a Hermes cognitive evidence record
 *CognitiveInspectionApi* | [**list_cognitive_timeline**](docs/CognitiveInspectionApi.md#list_cognitive_timeline) | **GET** /diagnostics/cognition/timeline | Read the Hermes cognitive investigation timeline
+*LanguageRealizationApi* | [**realize_language_decision**](docs/LanguageRealizationApi.md#realize_language_decision) | **POST** /language/realize | Realize a selected language decision
 *DefaultApi* | [**embed_text**](docs/DefaultApi.md#embed_text) | **POST** /embed_text | Text Embedding Generation
 *DefaultApi* | [**llm_generate**](docs/DefaultApi.md#llm_generate) | **POST** /llm | LLM Gateway
 *DefaultApi* | [**simple_nlp**](docs/DefaultApi.md#simple_nlp) | **POST** /simple_nlp | Simple NLP Preprocessing
@@ -117,6 +118,7 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [AssociationCandidate](docs/AssociationCandidate.md)
  - [AssociationContribution](docs/AssociationContribution.md)
  - [AssociationDetail](docs/AssociationDetail.md)
  - [AssociationMention](docs/AssociationMention.md)
@@ -141,6 +143,8 @@ Class | Method | HTTP request | Description
  - [LLMRequest](docs/LLMRequest.md)
  - [LLMResponse](docs/LLMResponse.md)
  - [LLMUsage](docs/LLMUsage.md)
+ - [LanguageRealization](docs/LanguageRealization.md)
+ - [LanguageRealizationRequest](docs/LanguageRealizationRequest.md)
  - [MaintenanceDetail](docs/MaintenanceDetail.md)
  - [ReceiptDetail](docs/ReceiptDetail.md)
  - [SimpleNlp200Response](docs/SimpleNlp200Response.md)

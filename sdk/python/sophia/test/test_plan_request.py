@@ -35,6 +35,7 @@ class TestPlanRequest(unittest.TestCase):
         model = PlanRequest()
         if include_optional:
             return PlanRequest(
+                correlation_id = '',
                 goal = logos_sophia_sdk.models.plan_request_goal.PlanRequest_goal(
                     description = '', 
                     target_state = '', ),
