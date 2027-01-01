@@ -39,6 +39,8 @@ from logos_sophia_sdk.models.conversation_utterance import ConversationUtterance
 from logos_sophia_sdk.models.delivery_detail import DeliveryDetail
 from logos_sophia_sdk.models.detail import Detail
 from logos_sophia_sdk.models.evidence_reference import EvidenceReference
+from logos_sophia_sdk.models.forecast_report import ForecastReport
+from logos_sophia_sdk.models.forecast_review import ForecastReview
 from logos_sophia_sdk.models.graph_detail import GraphDetail
 from logos_sophia_sdk.models.graph_mention import GraphMention
 from logos_sophia_sdk.models.health_response import HealthResponse

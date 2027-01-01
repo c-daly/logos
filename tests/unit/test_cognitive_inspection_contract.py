@@ -85,6 +85,7 @@ def test_new_routes_read_evidence_with_bounded_queries_and_authentication(
     if service == "sophia":
         expected.update(
             {
+                "/diagnostics/cognition/forecasts": "ForecastReport",
                 "/diagnostics/cognition/scopes": "InspectionScopePage",
                 "/diagnostics/cognition/browse": "InspectionBrowsePage",
                 "/diagnostics/cognition/interactions": "InspectionPage",
@@ -207,6 +208,39 @@ def test_readback_provenance_and_availability_are_separate() -> None:
     assert (
         InspectionReadback.model_validate_json(verified.model_dump_json()) == verified
     )
+
+
+def test_forecast_bounds_and_optional_directions_roundtrip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "sdk/python/sophia"))
+    sdk = import_module("logos_sophia_sdk.models")
+    spec = yaml.safe_load((ROOT / "contracts/sophia.openapi.yaml").read_text())
+    validator = Draft202012Validator(
+        {"$ref": "#/components/schemas/ForecastReport", **spec}
+    )
+    row = {
+        "sequence": 4,
+        "occurred_at": "2027-01-01T12:34:56Z",
+        "kind": "action",
+        "source": "replayed",
+        "status": "abstained",
+        "critic_positive": False,
+        "support": 0,
+        "actual": False,
+    }
+    data = {
+        "life_id": "sample",
+        "high_watermark": 5,
+        "pending_rows": 0,
+        "reviews": [row],
+    }
+    decoded = sdk.ForecastReport.from_dict(data)
+    restored = sdk.ForecastReport.from_json(decoded.to_json()).to_dict()
+    validator.validate(restored)
+    assert restored == data
+    assert not validator.is_valid({**data, "reviews": [{**row, "observed": {}}]})
+    assert not validator.is_valid({**data, "reviews": [{**row, "probability": 1.1}]})
 
 
 def test_browse_and_complex_vector_roundtrip_in_generated_sophia_sdk(

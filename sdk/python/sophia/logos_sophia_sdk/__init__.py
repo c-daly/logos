@@ -58,6 +58,8 @@ __all__ = [
     "DeliveryDetail",
     "Detail",
     "EvidenceReference",
+    "ForecastReport",
+    "ForecastReview",
     "GraphDetail",
     "GraphMention",
     "HealthResponse",
@@ -129,6 +131,8 @@ from logos_sophia_sdk.models.conversation_utterance import ConversationUtterance
 from logos_sophia_sdk.models.delivery_detail import DeliveryDetail as DeliveryDetail
 from logos_sophia_sdk.models.detail import Detail as Detail
 from logos_sophia_sdk.models.evidence_reference import EvidenceReference as EvidenceReference
+from logos_sophia_sdk.models.forecast_report import ForecastReport as ForecastReport
+from logos_sophia_sdk.models.forecast_review import ForecastReview as ForecastReview
 from logos_sophia_sdk.models.graph_detail import GraphDetail as GraphDetail
 from logos_sophia_sdk.models.graph_mention import GraphMention as GraphMention
 from logos_sophia_sdk.models.health_response import HealthResponse as HealthResponse

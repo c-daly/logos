@@ -49,6 +49,7 @@ def normalize() -> None:
     if "ConversationMessagePage" not in conversation_names:
         raise RuntimeError("closed conversation schema definitions are missing")
     names.extend(conversation_names)
+    names.extend(["ForecastReport", "ForecastReview"])
 
     for service in ("sophia", "hermes"):
         python_dir = ROOT / f"sdk/python/{service}/logos_{service}_sdk/models"
