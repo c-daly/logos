@@ -30,6 +30,8 @@ docs/ConversationUtterance.md
 docs/DeliveryDetail.md
 docs/Detail.md
 docs/EvidenceReference.md
+docs/ForecastReport.md
+docs/ForecastReview.md
 docs/GraphDetail.md
 docs/GraphMention.md
 docs/HealthResponse.md
@@ -91,6 +93,8 @@ src/models/ConversationUtterance.ts
 src/models/DeliveryDetail.ts
 src/models/Detail.ts
 src/models/EvidenceReference.ts
+src/models/ForecastReport.ts
+src/models/ForecastReview.ts
 src/models/GraphDetail.ts
 src/models/GraphMention.ts
 src/models/HealthResponse.ts

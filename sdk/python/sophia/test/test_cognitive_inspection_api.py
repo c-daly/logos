@@ -40,6 +40,13 @@ class TestCognitiveInspectionApi(unittest.TestCase):
         """
         pass
 
+    def test_get_cognitive_forecasts(self) -> None:
+        """Test case for get_cognitive_forecasts
+
+        Run a read-only forecast report for one Sophia memory life
+        """
+        pass
+
     def test_list_cognitive_interactions(self) -> None:
         """Test case for list_cognitive_interactions
 

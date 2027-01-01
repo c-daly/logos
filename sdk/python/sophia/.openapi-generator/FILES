@@ -32,6 +32,8 @@ docs/ConversationUtterance.md
 docs/DeliveryDetail.md
 docs/Detail.md
 docs/EvidenceReference.md
+docs/ForecastReport.md
+docs/ForecastReview.md
 docs/GraphDetail.md
 docs/GraphMention.md
 docs/HealthResponse.md
@@ -98,6 +100,8 @@ logos_sophia_sdk/models/cwmg_imagined_data.py
 logos_sophia_sdk/models/delivery_detail.py
 logos_sophia_sdk/models/detail.py
 logos_sophia_sdk/models/evidence_reference.py
+logos_sophia_sdk/models/forecast_report.py
+logos_sophia_sdk/models/forecast_review.py
 logos_sophia_sdk/models/graph_detail.py
 logos_sophia_sdk/models/graph_mention.py
 logos_sophia_sdk/models/health_response.py
@@ -158,6 +162,8 @@ test/test_cwmg_imagined_data.py
 test/test_delivery_detail.py
 test/test_detail.py
 test/test_evidence_reference.py
+test/test_forecast_report.py
+test/test_forecast_review.py
 test/test_graph_detail.py
 test/test_graph_mention.py
 test/test_health_response.py

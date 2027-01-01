@@ -106,6 +106,7 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 *CognitiveInspectionApi* | [**browse_cognitive_scopes**](docs/CognitiveInspectionApi.md#browse_cognitive_scopes) | **GET** /diagnostics/cognition/browse | Browse retained lives, conversations and requests
 *CognitiveInspectionApi* | [**get_cognitive_event**](docs/CognitiveInspectionApi.md#get_cognitive_event) | **GET** /diagnostics/cognition/events/{record_id} | Read an observed cognitive stage
+*CognitiveInspectionApi* | [**get_cognitive_forecasts**](docs/CognitiveInspectionApi.md#get_cognitive_forecasts) | **GET** /diagnostics/cognition/forecasts | Run a read-only forecast report for one Sophia memory life
 *CognitiveInspectionApi* | [**list_cognitive_interactions**](docs/CognitiveInspectionApi.md#list_cognitive_interactions) | **GET** /diagnostics/cognition/interactions | Browse recorded HCG and associative interactions
 *CognitiveInspectionApi* | [**list_cognitive_scopes**](docs/CognitiveInspectionApi.md#list_cognitive_scopes) | **GET** /diagnostics/cognition/scopes | List observed inspection scopes
 *CognitiveInspectionApi* | [**list_cognitive_timeline**](docs/CognitiveInspectionApi.md#list_cognitive_timeline) | **GET** /diagnostics/cognition/timeline | Read the cognitive investigation timeline
@@ -148,6 +149,8 @@ Class | Method | HTTP request | Description
  - [DeliveryDetail](docs/DeliveryDetail.md)
  - [Detail](docs/Detail.md)
  - [EvidenceReference](docs/EvidenceReference.md)
+ - [ForecastReport](docs/ForecastReport.md)
+ - [ForecastReview](docs/ForecastReview.md)
  - [GraphDetail](docs/GraphDetail.md)
  - [GraphMention](docs/GraphMention.md)
  - [HealthResponse](docs/HealthResponse.md)
